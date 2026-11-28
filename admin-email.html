@@ -17,43 +17,41 @@
       .email-layout {
         display: grid;
         grid-template-columns: 1.2fr 1fr;
-        gap: 25px;
+        gap: 24px;
       }
       .glass-card-custom {
-        padding: 28px 30px;
-        background: rgba(255, 255, 255, 0.08);
-        backdrop-filter: blur(15px);
-        border: 1px solid rgba(255, 255, 255, 0.15);
+        padding: 26px 28px;
+        background: var(--card-bg);
+        border: 1px solid var(--card-border);
         border-radius: 16px;
       }
       .glass-card-custom h3 {
         font-size: 17px;
-        font-weight: 600;
-        color: #1abc9c;
-        margin-bottom: 20px;
+        font-weight: 700;
+        color: var(--accent);
+        margin-bottom: 18px;
         padding-bottom: 12px;
-        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        border-bottom: 1px solid var(--card-border);
       }
       .form-group {
-        margin-bottom: 18px;
+        margin-bottom: 16px;
       }
       .form-group label {
         display: block;
         font-size: 13px;
-        color: white;
-        opacity: 0.9;
-        margin-bottom: 8px;
-        font-weight: 500;
+        color: var(--text-primary);
+        margin-bottom: 7px;
+        font-weight: 600;
       }
       .form-group input,
       .form-group select,
       .form-group textarea {
         width: 100%;
-        padding: 12px 15px;
-        background: rgba(255, 255, 255, 0.08);
-        border: 1px solid rgba(255, 255, 255, 0.15);
+        padding: 12px 14px;
+        background: var(--input-bg);
+        border: 1px solid var(--input-border);
         border-radius: 10px;
-        color: white;
+        color: var(--text-primary);
         font-family: "Poppins", sans-serif;
         font-size: 13px;
         outline: none;
@@ -61,81 +59,152 @@
       .form-group input:focus,
       .form-group select:focus,
       .form-group textarea:focus {
-        border-color: #1abc9c;
-        background: rgba(26, 188, 156, 0.08);
-      }
-      .form-group select option {
-        background: #203a43;
+        border-color: var(--accent);
+        background: var(--input-focus-bg);
       }
       .form-group textarea {
         resize: vertical;
-        min-height: 180px;
+        min-height: 170px;
       }
       .btn-send-email {
         width: 100%;
         padding: 14px;
-        background: linear-gradient(135deg, #1abc9c, #16a085);
-        color: white;
+        background: linear-gradient(135deg, var(--accent), var(--accent-dark));
+        color: var(--accent-contrast);
         border: none;
         border-radius: 12px;
         font-family: "Poppins", sans-serif;
         font-size: 15px;
         font-weight: 700;
         cursor: pointer;
-        transition: 0.3s;
+        transition: 0.25s;
       }
-      .btn-send-email:hover {
+      .btn-send-email:hover:not(:disabled) {
         transform: translateY(-2px);
-        box-shadow: 0 10px 25px rgba(26, 188, 156, 0.4);
+        box-shadow: 0 10px 24px var(--accent-glow);
       }
       .btn-send-email:disabled {
         opacity: 0.6;
         cursor: not-allowed;
       }
       .template-item {
-        padding: 18px;
-        background: rgba(255, 255, 255, 0.05);
-        border: 1px solid rgba(255, 255, 255, 0.1);
+        padding: 15px 16px;
+        background: var(--accent-soft);
+        border: 1px solid var(--card-border);
         border-radius: 12px;
-        margin-bottom: 12px;
+        margin-bottom: 10px;
         cursor: pointer;
-        transition: 0.3s;
+        transition: 0.2s;
       }
       .template-item:hover {
-        background: rgba(26, 188, 156, 0.08);
-        border-color: rgba(26, 188, 156, 0.3);
+        border-color: var(--card-border-hover);
+        transform: translateX(3px);
       }
       .template-item h4 {
-        color: white;
+        color: var(--text-primary);
         font-size: 14px;
         font-weight: 600;
-        margin-bottom: 4px;
+        margin-bottom: 3px;
       }
       .template-item p {
-        color: white;
+        color: var(--text-secondary);
         font-size: 12px;
-        opacity: 0.7;
+        margin: 0;
       }
       .status-banner {
-        padding: 15px 20px;
-        background: rgba(26, 188, 156, 0.1);
-        border: 1px solid rgba(26, 188, 156, 0.3);
-        border-left: 4px solid #1abc9c;
-        border-radius: 10px;
+        padding: 16px 20px;
+        background: var(--accent-soft);
+        border: 1px solid var(--card-border-hover);
+        border-left: 4px solid var(--accent);
+        border-radius: 12px;
         margin-bottom: 20px;
         display: flex;
-        align-items: center;
-        gap: 15px;
+        align-items: flex-start;
+        gap: 14px;
       }
-      .info-note {
-        padding: 12px 15px;
-        background: rgba(59, 130, 246, 0.08);
-        border: 1px solid rgba(59, 130, 246, 0.2);
-        border-radius: 10px;
-        font-size: 12px;
-        color: #93c5fd;
-        line-height: 1.6;
-        margin-top: 15px;
+      .status-banner.warn {
+        background: rgba(245, 158, 11, 0.12);
+        border-color: rgba(245, 158, 11, 0.35);
+        border-left-color: #f59e0b;
+      }
+      .status-banner h4 {
+        font-size: 14px;
+        font-weight: 700;
+        color: var(--text-primary);
+        margin-bottom: 4px;
+      }
+      .status-banner p {
+        font-size: 12.5px;
+        color: var(--text-secondary);
+        margin: 0;
+        line-height: 1.55;
+      }
+      .email-result-box {
+        display: none;
+        padding: 14px 16px;
+        border-radius: 12px;
+        margin-bottom: 16px;
+        font-size: 13px;
+        line-height: 1.55;
+      }
+      .email-result-box.ok {
+        display: block;
+        background: rgba(16, 185, 129, 0.14);
+        border: 1px solid rgba(16, 185, 129, 0.35);
+        color: #047857;
+      }
+      .email-result-box.err {
+        display: block;
+        background: rgba(239, 68, 68, 0.14);
+        border: 1px solid rgba(239, 68, 68, 0.35);
+        color: #b91c1c;
+      }
+      html[data-theme="dark"] .email-result-box.ok {
+        color: #6ee7b7;
+      }
+      html[data-theme="dark"] .email-result-box.err {
+        color: #fca5a5;
+      }
+      .email-logs-card {
+        margin-top: 24px;
+      }
+      .email-logs-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 12.5px;
+      }
+      .email-logs-table th {
+        text-align: left;
+        padding: 10px 8px;
+        color: var(--accent);
+        border-bottom: 1px solid var(--card-border);
+      }
+      .email-logs-table td {
+        padding: 10px 8px;
+        color: var(--text-primary);
+        border-bottom: 1px solid var(--card-border);
+        vertical-align: top;
+      }
+      .log-pill {
+        display: inline-block;
+        padding: 3px 9px;
+        border-radius: 999px;
+        font-size: 11px;
+        font-weight: 700;
+      }
+      .log-pill.sent {
+        background: rgba(16, 185, 129, 0.16);
+        color: #047857;
+      }
+      .log-pill.failed {
+        background: rgba(239, 68, 68, 0.16);
+        color: #b91c1c;
+      }
+      html[data-theme="dark"] .log-pill.sent {
+        color: #6ee7b7;
+      }
+      html[data-theme="dark"] .log-pill.failed {
+        color: #fca5a5;
       }
       @media (max-width: 992px) {
         .email-layout {
@@ -157,127 +226,42 @@
         <div class="nav-section-title">Main</div>
         <ul>
           <li>
-            <a href="admin.html"
-              ><span class="nav-icon">📊</span><span>Dashboard</span></a
-            >
+            <a href="admin.html"><span class="nav-icon">📊</span><span>Dashboard</span></a>
           </li>
         </ul>
         <div class="nav-section-title">Members</div>
         <ul>
-          <li>
-            <a href="admin-members.html"
-              ><span class="nav-icon">👥</span><span>All Members</span></a
-            >
-          </li>
-          <li>
-            <a href="admin-applications.html"
-              ><span class="nav-icon">📝</span><span>Applications</span></a
-            >
-          </li>
-          <li>
-            <a href="admin-waitlist.html"
-              ><span class="nav-icon">⏳</span><span>Waitlist</span></a
-            >
-          </li>
-          <li>
-            <a href="admin-cabinet.html"
-              ><span class="nav-icon">🏛️</span><span>Cabinet</span></a
-            >
-          </li>
-          <li>
-            <a href="admin-districts.html"
-              ><span class="nav-icon">🗺️</span><span>Districts</span></a
-            >
-          </li>
+          <li><a href="admin-members.html"><span class="nav-icon">👥</span><span>All Members</span></a></li>
+          <li><a href="admin-applications.html"><span class="nav-icon">📝</span><span>Applications</span></a></li>
+          <li><a href="admin-waitlist.html"><span class="nav-icon">⏳</span><span>Waitlist</span></a></li>
+          <li><a href="admin-cabinet.html"><span class="nav-icon">🏛️</span><span>Cabinet</span></a></li>
+          <li><a href="admin-districts.html"><span class="nav-icon">🗺️</span><span>Districts</span></a></li>
         </ul>
         <div class="nav-section-title">Content</div>
         <ul>
-          <li>
-            <a href="admin-activities.html"
-              ><span class="nav-icon">🎯</span><span>Activities</span></a
-            >
-          </li>
-          <li>
-            <a href="admin-news.html"
-              ><span class="nav-icon">📰</span><span>News</span></a
-            >
-          </li>
-          <li>
-            <a href="admin-gallery.html"
-              ><span class="nav-icon">🖼️</span><span>Gallery</span></a
-            >
-          </li>
-          <li>
-            <a href="admin-documents.html"
-              ><span class="nav-icon">📄</span><span>Documents</span></a
-            >
-          </li>
+          <li><a href="admin-activities.html"><span class="nav-icon">🎯</span><span>Activities</span></a></li>
+          <li><a href="admin-competitions.html"><span class="nav-icon">🏆</span><span>Competitions / Quiz</span></a></li>
+          <li><a href="admin-news.html"><span class="nav-icon">📰</span><span>News</span></a></li>
+          <li><a href="admin-gallery.html"><span class="nav-icon">🖼️</span><span>Gallery</span></a></li>
+          <li><a href="admin-documents.html"><span class="nav-icon">📄</span><span>Documents</span></a></li>
         </ul>
         <div class="nav-section-title">Finance</div>
         <ul>
-          <li>
-            <a href="admin-finance.html"
-              ><span class="nav-icon">💰</span><span>Payments</span></a
-            >
-          </li>
-          <li>
-            <a href="admin-expenses.html"
-              ><span class="nav-icon">💸</span><span>Expenses</span></a
-            >
-          </li>
-          <li>
-            <a href="admin-donations.html"
-              ><span class="nav-icon">🎁</span><span>Donations</span></a
-            >
-          </li>
-          <li>
-            <a href="admin-sponsorships.html"
-              ><span class="nav-icon">🤝</span><span>Sponsorships</span></a
-            >
-          </li>
+          <li><a href="admin-finance.html"><span class="nav-icon">💰</span><span>Payments</span></a></li>
+          <li><a href="admin-expenses.html"><span class="nav-icon">💸</span><span>Expenses</span></a></li>
+          <li><a href="admin-donations.html"><span class="nav-icon">🎁</span><span>Donations</span></a></li>
+          <li><a href="admin-sponsorships.html"><span class="nav-icon">🤝</span><span>Sponsorships</span></a></li>
         </ul>
         <div class="nav-section-title">System</div>
         <ul>
-          <li>
-            <a href="admin-notifications.html"
-              ><span class="nav-icon">🔔</span><span>Notifications</span></a
-            >
-          </li>
-          <li>
-            <a href="admin-email.html" class="active"
-              ><span class="nav-icon">📧</span><span>Email</span></a
-            >
-          </li>
-          <li>
-            <a href="admin-reports.html"
-              ><span class="nav-icon">📈</span><span>Reports</span></a
-            >
-          </li>
-          <li>
-            <a href="admin-settings.html"
-              ><span class="nav-icon">⚙️</span><span>Settings</span></a
-            >
-          </li>
+          <li><a href="admin-notifications.html"><span class="nav-icon">🔔</span><span>Notifications</span></a></li>
+          <li><a href="admin-email.html" class="active"><span class="nav-icon">📧</span><span>Email</span></a></li>
+          <li><a href="admin-reports.html"><span class="nav-icon">📈</span><span>Reports</span></a></li>
+          <li><a href="admin-settings.html"><span class="nav-icon">⚙️</span><span>Settings</span></a></li>
         </ul>
       </nav>
       <div class="sidebar-footer">
-        <a
-          href="index.html"
-          style="
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            padding: 12px 15px;
-            border-radius: 10px;
-            color: #93c5fd;
-            text-decoration: none;
-            font-size: 14px;
-            background: rgba(59, 130, 246, 0.08);
-            border: 1px solid rgba(59, 130, 246, 0.15);
-            margin-bottom: 8px;
-          "
-          ><span>🌐</span><span>Back to Website</span></a
-        >
+        <a href="index.html" style="display: flex; align-items: center; gap: 12px; padding: 12px 15px; border-radius: 10px; color: #93c5fd; text-decoration: none; font-size: 14px; background: rgba(59, 130, 246, 0.08); border: 1px solid rgba(59, 130, 246, 0.15); margin-bottom: 8px;"><span>🌐</span><span>Back to Website</span></a>
         <a href="#" class="logout-btn"><span>🚪</span><span>Logout</span></a>
       </div>
     </aside>
@@ -289,14 +273,14 @@
         <button class="menu-toggle" id="menuToggle">☰</button>
         <div class="topbar-title">
           <h2>Email System</h2>
-          <p>Send emails to members</p>
+          <p>Send emails to members &amp; applicants</p>
         </div>
         <div class="topbar-actions">
           <div class="topbar-user">
             <div class="user-avatar admin-avatar" id="topAvatar">A</div>
             <div class="user-info">
-              <span class="user-name">Admin</span
-              ><span class="user-uid">Super Admin</span>
+              <span class="user-name">Admin</span>
+              <span class="user-uid">Super Admin</span>
             </div>
           </div>
         </div>
@@ -305,29 +289,20 @@
       <div class="dashboard-content">
         <div class="page-header-block" style="margin-bottom: 20px">
           <div class="page-header-info">
-            <h1 style="color: white">📧 Email System</h1>
-            <p style="color: white; opacity: 0.75">Compose and send emails</p>
+            <h1>📧 Email System</h1>
+            <p>Compose and send emails directly from SYDF</p>
           </div>
         </div>
 
-        <div class="status-banner">
-          <div style="font-size: 28px">✅</div>
+        <div class="status-banner" id="emailStatusBanner">
+          <div style="font-size: 24px" id="statusIcon">⏳</div>
           <div>
-            <h4
-              style="
-                color: #1abc9c;
-                font-size: 14px;
-                font-weight: 600;
-                margin-bottom: 3px;
-              "
-            >
-              Email System Ready
-            </h4>
-            <p style="color: white; font-size: 12px; opacity: 0.85">
-              Emails will be sent from <strong>noreply@sydf.org</strong>
-            </p>
+            <h4 id="statusHeading">Checking email delivery status...</h4>
+            <p id="statusDesc">Verifying SMTP / Resend configuration on server.</p>
           </div>
         </div>
+
+        <div id="emailResultBox" class="email-result-box"></div>
 
         <div class="email-layout">
           <!-- COMPOSE -->
@@ -335,7 +310,7 @@
             <h3>✉️ Compose New Email</h3>
             <form id="emailForm">
               <div class="form-group">
-                <label>Send To *</label>
+                <label for="emRecipients">Send To *</label>
                 <select id="emRecipients" required>
                   <option value="">Select Recipients</option>
                   <option value="all">👥 All Members</option>
@@ -346,20 +321,16 @@
                   <option value="custom">📝 Custom Email</option>
                 </select>
               </div>
-              <div
-                class="form-group"
-                id="customEmailGroup"
-                style="display: none"
-              >
-                <label>Custom Email Addresses *</label>
+              <div class="form-group" id="customEmailGroup" style="display: none">
+                <label for="emCustom">Custom Email Addresses *</label>
                 <input
                   type="text"
                   id="emCustom"
-                  placeholder="email1@x.com, email2@x.com"
+                  placeholder="email1@gmail.com, email2@gmail.com"
                 />
               </div>
               <div class="form-group">
-                <label>Subject *</label>
+                <label for="emSubject">Subject *</label>
                 <input
                   type="text"
                   id="emSubject"
@@ -368,7 +339,7 @@
                 />
               </div>
               <div class="form-group">
-                <label>Message *</label>
+                <label for="emBody">Message *</label>
                 <textarea
                   id="emBody"
                   placeholder="Write your message here..."
@@ -378,277 +349,313 @@
               <button type="submit" class="btn-send-email" id="sendBtn">
                 📤 Send Email
               </button>
-              <div class="info-note">
-                ℹ️ <strong>Note:</strong> Currently emails are logged to
-                database. To enable actual sending, you need to set up a free
-                Resend API key. Contact developer for setup.
-              </div>
             </form>
           </div>
 
           <!-- TEMPLATES -->
           <div class="glass-card-custom">
             <h3>⚡ Quick Templates</h3>
-            <div
-              class="template-item"
-              onclick="
-                useTemplate(
-                  'Welcome',
-                  'Welcome to SYDF! We are thrilled to have you as a member of our family. Feel free to explore your dashboard and reach out if you need any help.',
-                )
-              "
-            >
+            <div class="template-item" onclick="useTemplate('Welcome to SYDF', 'Welcome to SYDF! We are thrilled to have you as a member of our family. Feel free to explore your dashboard and reach out if you need any help.')">
               <h4>👋 Welcome Email</h4>
               <p>Sent to new members</p>
             </div>
-            <div
-              class="template-item"
-              onclick="
-                useTemplate(
-                  'Payment Reminder',
-                  'Dear Member,\\n\\nThis is a friendly reminder that your monthly membership fee of Rs. 300 is due. Please pay via JazzCash, EasyPaisa, or Bank Transfer.\\n\\nThank you!',
-                )
-              "
-            >
+            <div class="template-item" onclick="useTemplate('Payment Reminder', 'Dear Member,\n\nThis is a friendly reminder that your monthly membership fee of Rs. 300 is due. Please pay via JazzCash or EasyPaisa.\n\nThank you!')">
               <h4>💰 Payment Reminder</h4>
               <p>Monthly fee reminder</p>
             </div>
-            <div
-              class="template-item"
-              onclick="
-                useTemplate(
-                  'New Activity Announced',
-                  'We are pleased to announce a new activity for all members. Please check the Activities page for details and registration information.',
-                )
-              "
-            >
+            <div class="template-item" onclick="useTemplate('New Activity Announced', 'We are pleased to announce a new activity for all members. Please check the Activities page for details and registration information.')">
               <h4>🎯 New Activity</h4>
               <p>Activity announcement</p>
             </div>
-            <div
-              class="template-item"
-              onclick="
-                useTemplate(
-                  'Meeting Invitation',
-                  'You are cordially invited to our upcoming meeting. Please make sure to attend on time. Agenda will be shared shortly.',
-                )
-              "
-            >
+            <div class="template-item" onclick="useTemplate('Meeting Invitation', 'You are cordially invited to our upcoming meeting. Please make sure to attend on time. Agenda will be shared shortly.')">
               <h4>📅 Meeting Invite</h4>
               <p>Invite to meetings</p>
             </div>
-            <div
-              class="template-item"
-              onclick="
-                useTemplate(
-                  'New Document Available',
-                  'A new document has been uploaded to the Documents section. Members can now access it from their dashboard.',
-                )
-              "
-            >
+            <div class="template-item" onclick="useTemplate('New Document Available', 'A new document has been uploaded to the Documents section. Members can now access it from their dashboard.')">
               <h4>📄 Document Alert</h4>
               <p>New document uploaded</p>
             </div>
-            <div
-              class="template-item"
-              onclick="
-                useTemplate(
-                  'Urgent Notice',
-                  'URGENT: Please pay attention to this important notice. Contact the administration for more details if needed.',
-                )
-              "
-            >
+            <div class="template-item" onclick="useTemplate('Urgent Notice', 'URGENT: Please pay attention to this important notice. Contact the administration for more details if needed.')">
               <h4>🚨 Urgent Notice</h4>
               <p>Important alert</p>
             </div>
+          </div>
+        </div>
+
+        <!-- RECENT LOGS -->
+        <div class="glass-card-custom email-logs-card">
+          <h3>📜 Recent Email Logs</h3>
+          <div style="overflow-x: auto">
+            <table class="email-logs-table">
+              <thead>
+                <tr>
+                  <th>Recipient</th>
+                  <th>Subject</th>
+                  <th>Status</th>
+                  <th>Details</th>
+                </tr>
+              </thead>
+              <tbody id="emailLogsBody">
+                <tr><td colspan="4" style="opacity: 0.7">Loading recent logs...</td></tr>
+              </tbody>
+            </table>
           </div>
         </div>
       </div>
     </main>
 
     <script src="js/main.js?v=99"></script>
-<script src="js/toast.js?v=99"></script>    <script>
+    <script src="js/toast.js?v=99"></script>
+    <script src="js/email-service.js?v=100"></script>
+    <script>
       let allMembers = [];
+
+      function escapeAdminHtml(val) {
+        return String(val == null ? "" : val)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function showEmailBanner(text, isError) {
+        const box = document.getElementById("emailResultBox");
+        if (box) {
+          box.innerHTML = text;
+          box.className = "email-result-box " + (isError ? "err" : "ok");
+          box.style.display = "block";
+          box.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        }
+        if (isError && typeof window.syfError === "function") {
+          window.syfError(text.replace(/<[^>]+>/g, " ").trim());
+        } else if (!isError && typeof window.syfSuccess === "function") {
+          window.syfSuccess(text.replace(/<[^>]+>/g, " ").trim());
+        }
+      }
+
+      function confirmSend(message) {
+        return new Promise((resolve) => {
+          if (typeof window.syfConfirm === "function") {
+            window.syfConfirm(message, (ok) => resolve(Boolean(ok)));
+          } else {
+            resolve(true);
+          }
+        });
+      }
+
+      async function checkServerEmailStatus(accessToken) {
+        const banner = document.getElementById("emailStatusBanner");
+        const icon = document.getElementById("statusIcon");
+        const heading = document.getElementById("statusHeading");
+        const desc = document.getElementById("statusDesc");
+
+        try {
+          const resp = await fetch("/api/email/status", {
+            headers: { Authorization: "Bearer " + accessToken },
+          });
+          if (!resp.ok) throw new Error("Status unavailable");
+          const st = await resp.json();
+
+          if (st.mailConfigured) {
+            banner.className = "status-banner";
+            icon.textContent = "✅";
+            heading.textContent = `Email Delivery Active (${String(st.activeProvider || "server").toUpperCase()})`;
+            desc.innerHTML = `Sending from <strong>${escapeAdminHtml(st.fromEmail)}</strong>. ` +
+              (st.serviceRoleConfigured
+                ? "Password reset recovery emails are also routed through this server."
+                : "Note: Add <code>SUPABASE_SERVICE_ROLE_KEY</code> in Secrets to also route password-reset emails through this server.");
+          } else {
+            banner.className = "status-banner warn";
+            icon.textContent = "⚠️";
+            heading.textContent = "Server SMTP / Resend Key Not Configured Yet";
+            desc.innerHTML =
+              "Currently falling back to Supabase's Resend sandbox, which blocks emails to external recipients. Add <code>SMTP_USER</code> &amp; <code>SMTP_PASS</code> (Gmail App Password) or <code>RESEND_API_KEY</code> (plus <code>SUPABASE_SERVICE_ROLE_KEY</code> for password resets) in Secrets to deliver emails to everyone.";
+          }
+        } catch (err) {
+          banner.className = "status-banner warn";
+          icon.textContent = "⚠️";
+          heading.textContent = "Could Not Verify Server Email Status";
+          desc.textContent = "Will attempt server or Edge Function delivery on send.";
+        }
+      }
+
+      async function loadRecentEmailLogs() {
+        const tbody = document.getElementById("emailLogsBody");
+        if (!tbody) return;
+        try {
+          const { data, error } = await supabaseClient
+            .from("email_logs")
+            .select("recipient_email, subject, status, error_message, created_at")
+            .order("created_at", { ascending: false })
+            .limit(10);
+
+          if (error || !data || data.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="4" style="opacity: 0.7;">No email logs recorded yet.</td></tr>';
+            return;
+          }
+
+          tbody.innerHTML = data
+            .map((row) => {
+              const isSent = String(row.status || "").toLowerCase() === "sent";
+              return `
+                <tr>
+                  <td>${escapeAdminHtml(row.recipient_email)}</td>
+                  <td>${escapeAdminHtml(row.subject)}</td>
+                  <td><span class="log-pill ${isSent ? "sent" : "failed"}">${escapeAdminHtml(row.status || "Unknown")}</span></td>
+                  <td>${escapeAdminHtml(row.error_message || (row.created_at ? new Date(row.created_at).toLocaleString() : "-"))}</td>
+                </tr>
+              `;
+            })
+            .join("");
+        } catch (_) {
+          tbody.innerHTML = '<tr><td colspan="4" style="opacity: 0.7;">Email logs unavailable.</td></tr>';
+        }
+      }
 
       window.addEventListener("load", async function () {
         let attempts = 0;
-        while (
-          (typeof supabaseClient === "undefined" || !supabaseClient) &&
-          attempts < 30
-        ) {
+        while ((typeof supabaseClient === "undefined" || !supabaseClient) && attempts < 30) {
           await new Promise((r) => setTimeout(r, 100));
           attempts++;
         }
         if (!supabaseClient) return;
 
-        const {
-          data: { session },
-        } = await supabaseClient.auth.getSession();
+        const { data: { session } } = await supabaseClient.auth.getSession();
         if (!session) {
           window.location.href = "admin-login.html";
           return;
         }
+
         const { data: admin } = await supabaseClient
           .from("members")
           .select("name, role")
           .eq("email", session.user.email)
           .single();
         if (admin) {
-          document.getElementById("topAvatar").textContent = (admin.name || "A")
-            .charAt(0)
-            .toUpperCase();
-          document
-            .querySelectorAll(".user-name")
-            .forEach((el) => (el.textContent = admin.name));
-          document
-            .querySelectorAll(".user-uid")
-            .forEach((el) => (el.textContent = admin.role));
+          document.getElementById("topAvatar").textContent = (admin.name || "A").charAt(0).toUpperCase();
+          document.querySelectorAll(".user-name").forEach((el) => (el.textContent = admin.name));
+          document.querySelectorAll(".user-uid").forEach((el) => (el.textContent = admin.role));
         }
+
+        await checkServerEmailStatus(session.access_token);
+        await loadRecentEmailLogs();
 
         const { data: m } = await supabaseClient
           .from("members")
           .select("email, name, status, role");
         allMembers = m || [];
 
-        document
-          .getElementById("emRecipients")
-          .addEventListener("change", function () {
-            document.getElementById("customEmailGroup").style.display =
-              this.value === "custom" ? "block" : "none";
-          });
+        document.getElementById("emRecipients").addEventListener("change", function () {
+          document.getElementById("customEmailGroup").style.display =
+            this.value === "custom" ? "block" : "none";
+        });
 
-        document
-          .getElementById("emailForm")
-          .addEventListener("submit", async function (e) {
-            e.preventDefault();
-            const target = document.getElementById("emRecipients").value;
-            const subject = document.getElementById("emSubject").value.trim();
-            const body = document.getElementById("emBody").value.trim();
+        document.getElementById("emailForm").addEventListener("submit", async function (e) {
+          e.preventDefault();
+          const resultBox = document.getElementById("emailResultBox");
+          if (resultBox) resultBox.style.display = "none";
 
-            let emails = [];
-            if (target === "all") emails = allMembers.map((m) => m.email);
-            else if (target === "active")
-              emails = allMembers
-                .filter((m) => m.status === "Active")
-                .map((m) => m.email);
-            else if (target === "pending")
-              emails = allMembers
-                .filter((m) => m.status === "Pending")
-                .map((m) => m.email);
-            else if (target === "cabinet")
-              emails = allMembers
-                .filter((m) =>
-                  [
-                    "Super Admin",
-                    "Admin",
-                    "President",
-                    "Senior Vice President",
-                    "Vice President",
-                    "Secretary General",
-                  ].includes(m.role),
-                )
-                .map((m) => m.email);
-            else if (target === "waitlist") {
-              const { data: wl } = await supabaseClient
-                .from("waitlist")
-                .select("email");
-              emails = (wl || []).map((w) => w.email);
-            } else if (target === "custom")
-              emails = document
-                .getElementById("emCustom")
-                .value.split(",")
-                .map((x) => x.trim())
-                .filter((x) => x);
+          const target = document.getElementById("emRecipients").value;
+          const subject = document.getElementById("emSubject").value.trim();
+          const body = document.getElementById("emBody").value.trim();
 
-            if (emails.length === 0) {
-              alert("⚠️ No recipients found");
-              return;
-            }
-            if (
-              !confirm(
-                `Send email to ${emails.length} recipient(s)?\n\nSubject: ${subject}`,
+          let rawEmails = [];
+          if (target === "all") rawEmails = allMembers.map((m) => m.email);
+          else if (target === "active")
+            rawEmails = allMembers.filter((m) => m.status === "Active").map((m) => m.email);
+          else if (target === "pending")
+            rawEmails = allMembers.filter((m) => m.status === "Pending").map((m) => m.email);
+          else if (target === "cabinet")
+            rawEmails = allMembers
+              .filter((m) =>
+                ["Super Admin", "Admin", "President", "Senior Vice President", "Vice President", "Secretary General"].includes(m.role),
               )
-            )
-              return;
+              .map((m) => m.email);
+          else if (target === "waitlist") {
+            const { data: wl } = await supabaseClient.from("waitlist").select("email");
+            rawEmails = (wl || []).map((w) => w.email);
+          } else if (target === "custom") {
+            rawEmails = document.getElementById("emCustom").value.split(",");
+          }
 
-            const btn = document.getElementById("sendBtn");
-            btn.disabled = true;
-            btn.textContent = "⏳ Sending...";
+          const emails = Array.from(
+            new Set(
+              rawEmails
+                .map((x) => String(x || "").trim())
+                .filter((x) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(x)),
+            ),
+          );
 
-            // Log to notifications table as sent email record
-            const { error } = await supabaseClient
-              .from("notifications")
-              .insert([
-                {
-                  title: "📧 " + subject,
-                  message: body,
-                  type: "Info",
-                  target: emails.length + " recipients",
-                  priority: "Normal",
-                },
-              ]);
+          if (emails.length === 0) {
+            showEmailBanner("⚠️ No valid recipient email addresses found.", true);
+            return;
+          }
 
-            if (error) {
-              alert("❌ Error: " + error.message);
-              btn.disabled = false;
-              btn.textContent = "📤 Send Email";
-              return;
+          const confirmed = await confirmSend(
+            `Send email "${subject}" to ${emails.length} recipient(s)?`,
+          );
+          if (!confirmed) return;
+
+          const btn = document.getElementById("sendBtn");
+          btn.disabled = true;
+          btn.textContent = "⏳ Sending...";
+
+          try {
+            await supabaseClient.from("notifications").insert([
+              {
+                title: "📧 " + subject,
+                message: body,
+                type: "Info",
+                target: emails.length + " recipients",
+                priority: "Normal",
+              },
+            ]);
+          } catch (_) {}
+
+          let successCount = 0;
+          let failCount = 0;
+          const failures = [];
+
+          for (const email of emails) {
+            const result = await window.sendGeneralEmail({
+              to: email,
+              subject,
+              body,
+              recipientName: null,
+            });
+            if (result.success) {
+              successCount++;
+            } else {
+              failCount++;
+              failures.push(`${escapeAdminHtml(email)}: ${escapeAdminHtml(result.error || "Failed")}`);
             }
+          }
 
-            // Wait for email service
-            let emailAttempts = 0;
-            while (
-              typeof window.sendGeneralEmail === "undefined" &&
-              emailAttempts < 30
-            ) {
-              await new Promise((r) => setTimeout(r, 100));
-              emailAttempts++;
-            }
+          btn.disabled = false;
+          btn.textContent = "📤 Send Email";
+          await loadRecentEmailLogs();
 
-            if (typeof window.sendGeneralEmail === "undefined") {
-              alert("❌ Email service not loaded. Please refresh.");
-              btn.disabled = false;
-              btn.textContent = "📤 Send Email";
-              return;
-            }
-
-            // Send emails
-            let successCount = 0;
-            let failCount = 0;
-
-            for (const email of emails) {
-              const result = await window.sendGeneralEmail({
-                to: email,
-                subject: subject,
-                body: body,
-                recipientName: null,
-              });
-              if (result.success) successCount++;
-              else failCount++;
-            }
-
-            alert(
-              `✅ Email sending complete!\n\nSuccess: ${successCount}\nFailed: ${failCount}`,
+          if (failCount === 0) {
+            showEmailBanner(
+              `✅ Successfully sent ${successCount} email(s)!`,
+              false,
             );
             document.getElementById("emailForm").reset();
             document.getElementById("customEmailGroup").style.display = "none";
-            btn.disabled = false;
-            btn.textContent = "📤 Send Email";
-          });
+          } else {
+            const detailList = failures.slice(0, 5).map((f) => `<li>${f}</li>`).join("");
+            showEmailBanner(
+              `<strong>Delivery Report:</strong> Sent: ${successCount}, Failed: ${failCount}<ul style="margin: 8px 0 0 18px;">${detailList}</ul>`,
+              true,
+            );
+          }
+        });
       });
 
       window.useTemplate = function (subject, body) {
         document.getElementById("emSubject").value = subject;
-        document.getElementById("emBody").value = body.replace(/\\n/g, "\n");
-        document
-          .getElementById("emSubject")
-          .scrollIntoView({ behavior: "smooth" });
-        document.getElementById("emSubject").style.background =
-          "rgba(26,188,156,0.2)";
-        setTimeout(
-          () => (document.getElementById("emSubject").style.background = ""),
-          800,
-        );
+        document.getElementById("emBody").value = body;
+        document.getElementById("emSubject").scrollIntoView({ behavior: "smooth" });
       };
     </script>
   </body>
