@@ -453,6 +453,15 @@
           const resp = await fetch("/api/email/status", {
             headers: { Authorization: "Bearer " + accessToken },
           });
+          const ct = (resp.headers.get("content-type") || "").toLowerCase();
+          if (resp.status === 404 || !ct.includes("application/json")) {
+            banner.className = "status-banner";
+            icon.textContent = "ℹ️";
+            heading.textContent = "Supabase Edge Function Email Mode";
+            desc.innerHTML =
+              "Using Supabase Edge Function <code>send-email</code> for admin emails. Check Recent Email Logs below if any recipient fails delivery (for example if Resend domain verification is pending).";
+            return;
+          }
           if (!resp.ok) throw new Error("Status unavailable");
           const st = await resp.json();
 
@@ -466,10 +475,10 @@
                 : "Note: Add <code>SUPABASE_SERVICE_ROLE_KEY</code> in Secrets to also route password-reset emails through this server.");
           } else {
             banner.className = "status-banner warn";
-            icon.textContent = "⚠️";
-            heading.textContent = "Server SMTP / Resend Key Not Configured Yet";
+            icon.textContent = "ℹ️";
+            heading.textContent = "Using Supabase Edge Function (Server SMTP Not Set)";
             desc.innerHTML =
-              "Currently falling back to Supabase's Resend sandbox, which blocks emails to external recipients. Add <code>SMTP_USER</code> &amp; <code>SMTP_PASS</code> (Gmail App Password) or <code>RESEND_API_KEY</code> (plus <code>SUPABASE_SERVICE_ROLE_KEY</code> for password resets) in Secrets to deliver emails to everyone.";
+              "Emails will try Supabase Edge Function <code>send-email</code>. If your Edge Function uses Resend without a verified domain, external recipients may fail until Resend domain is verified or <code>SMTP_USER</code>/<code>SMTP_PASS</code> are set on the server.";
           }
         } catch (err) {
           banner.className = "status-banner warn";

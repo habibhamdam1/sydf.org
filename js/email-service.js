@@ -79,39 +79,49 @@ async function sendEmail({ to, subject, html, text, type, recipientName }) {
   try {
     const { data: { session } } = await supabaseClient.auth.getSession();
 
-    // 1. Prefer authenticated backend email route (/api/email/send: SMTP or Resend)
+    // 1. Prefer authenticated backend email route (/api/email/send) when Express backend is present
     if (session && session.access_token) {
-      const apiResp = await fetch("/api/email/send", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: "Bearer " + session.access_token,
-        },
-        body: JSON.stringify({
-          to: cleanTo,
-          subject: cleanSubject,
-          html: html || undefined,
-          text: text || undefined,
-        }),
-      });
-
-      const apiData = await apiResp.json().catch(() => ({}));
-      if (apiResp.ok && apiData.success) {
-        await logEmailResult({
-          to: cleanTo,
-          recipientName,
-          subject: cleanSubject,
-          body: text || html,
-          type,
-          status: "Sent",
-          resendId: apiData.id || null,
+      try {
+        const apiResp = await fetch("/api/email/send", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: "Bearer " + session.access_token,
+          },
+          body: JSON.stringify({
+            to: cleanTo,
+            subject: cleanSubject,
+            html: html || undefined,
+            text: text || undefined,
+          }),
         });
-        return { success: true, id: apiData.id, provider: apiData.provider };
-      }
 
-      // If server transport IS configured or request was unauthorized, surface real error
-      if (apiData.configured !== false) {
-        throw new Error(apiData.error || `Server email error (${apiResp.status})`);
+        const ct = (apiResp.headers.get("content-type") || "").toLowerCase();
+        if (apiResp.status !== 404 && apiResp.status !== 405 && ct.includes("application/json")) {
+          const apiData = await apiResp.json().catch(() => ({}));
+          if (apiResp.ok && apiData.success) {
+            await logEmailResult({
+              to: cleanTo,
+              recipientName,
+              subject: cleanSubject,
+              body: text || html,
+              type,
+              status: "Sent",
+              resendId: apiData.id || null,
+            });
+            return { success: true, id: apiData.id, provider: apiData.provider };
+          }
+
+          // If server transport IS configured or request was unauthorized, surface real error
+          if (apiData.configured !== false) {
+            throw new Error(apiData.error || `Server email error (${apiResp.status})`);
+          }
+        }
+      } catch (srvErr) {
+        // Re-throw real backend/auth errors; ignore missing static-host /api route
+        if (srvErr && !/failed to fetch/i.test(srvErr.message || "")) {
+          throw srvErr;
+        }
       }
     }
 
