@@ -320,6 +320,89 @@
         background: linear-gradient(135deg, #f59e0b, #d97706);
         color: #ffffff;
       }
+      .success-status-pill.rejected {
+        background: var(--error-bg);
+        color: var(--error);
+        border: 1px solid var(--error-border);
+      }
+      .pending-download-notice {
+        margin-top: 18px;
+        padding: 16px 18px;
+        border-radius: var(--r-md);
+        background: var(--warm-soft);
+        border: 1px solid var(--card-border-hover);
+        color: var(--text-primary);
+        font-size: 13.5px;
+        line-height: 1.65;
+        text-align: center;
+      }
+      .pending-download-notice strong {
+        color: var(--warm-text);
+      }
+      .btn-check-status {
+        margin-top: 12px;
+        padding: 10px 20px;
+        border-radius: 999px;
+        border: 1px solid var(--card-border-hover);
+        background: var(--card-bg);
+        color: var(--accent);
+        font-weight: 700;
+        font-size: 13px;
+        cursor: pointer;
+      }
+      .status-lookup-box {
+        margin-top: 28px;
+        padding: 22px 24px;
+        border-radius: var(--r-md);
+        background: var(--accent-soft);
+        border: 1px solid var(--card-border-hover);
+      }
+      .status-lookup-box h3 {
+        font-size: 16px;
+        font-weight: 700;
+        color: var(--accent);
+        margin-bottom: 6px;
+      }
+      .status-lookup-box > p {
+        font-size: 13px;
+        color: var(--text-secondary);
+        margin-bottom: 14px;
+      }
+      .lookup-row {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+      .lookup-row input {
+        flex: 1;
+        min-width: 220px;
+        padding: 11px 14px;
+        background: var(--input-bg);
+        border: 1px solid var(--input-border);
+        border-radius: 12px;
+        color: var(--text-primary);
+        outline: none;
+      }
+      .lookup-row input:focus {
+        border-color: var(--accent);
+      }
+      .lookup-result-card {
+        margin-top: 14px;
+        padding: 16px 18px;
+        border-radius: 12px;
+        background: var(--card-bg);
+        border: 1px solid var(--card-border);
+      }
+      .lookup-result-card h4 {
+        color: var(--text-primary);
+        font-size: 15px;
+        margin-bottom: 4px;
+      }
+      .lookup-result-card p {
+        color: var(--text-secondary);
+        font-size: 13px;
+        margin: 4px 0;
+      }
       @media (max-width: 640px) {
         .comp-shell {
           padding: 24px 18px;
@@ -367,6 +450,27 @@
             <p style="text-align: center; color: var(--text-muted)">
               Loading competitions...
             </p>
+          </div>
+
+          <div class="status-lookup-box" id="statusLookupBox">
+            <h3>🔍 Already Applied? Check Status &amp; Download</h3>
+            <p>
+              Payment verify hone ke baad apna <strong>Roll Number</strong> ya
+              <strong>Contact Number</strong> likh kar Roll No Slip aur
+              Competition Book download karein.
+            </p>
+            <form id="lookupForm" class="lookup-row">
+              <input
+                type="text"
+                id="lookupQuery"
+                placeholder="Roll No (e.g. SYDF-PUB-1234) or Contact (03XX-XXXXXXX)"
+                required
+              />
+              <button type="submit" class="btn-apply" id="btnLookupStatus">
+                Check Status
+              </button>
+            </form>
+            <div id="lookupResults"></div>
           </div>
         </div>
 
@@ -529,10 +633,30 @@
             ></p>
           </div>
 
-          <div class="action-btns">
+          <div id="pendingDownloadNotice" class="pending-download-notice" style="display: none">
+            <strong>⏳ Payment Verification Pending:</strong>
+            Jab tak admin aapki payment verify nahi kar leta, Roll No Slip aur
+            Competition Book download karne ka option show nahi hoga. Verify
+            hone ke baad aap neeche button se status refresh kar sakte hain ya
+            apna Roll Number save rakh kar dobara check kar sakte hain.
+            <div>
+              <button
+                type="button"
+                class="btn-check-status"
+                id="refreshSuccessStatusBtn"
+                onclick="refreshSuccessVerification()"
+              >
+                🔄 Check Verification Status
+              </button>
+            </div>
+          </div>
+
+          <div class="action-btns" id="successDownloadActions" style="display: none">
             <button
               type="button"
+              id="rollSlipDownloadBtn"
               class="btn-download btn-dl-roll"
+              style="display: none"
               onclick="downloadRollSlip()"
             >
               📥 Download Roll No Slip
@@ -542,6 +666,7 @@
               class="btn-download btn-dl-book"
               href="#"
               target="_blank"
+              rel="noopener noreferrer"
               style="display: none"
               >📚 Download Competition Book</a
             >
@@ -641,6 +766,11 @@
         document
           .getElementById("applyForm")
           .addEventListener("submit", submitApplication);
+
+        const lookupForm = document.getElementById("lookupForm");
+        if (lookupForm) {
+          lookupForm.addEventListener("submit", handleStatusLookup);
+        }
       });
 
       async function loadCompetitionList() {
@@ -821,8 +951,10 @@
         }
 
         const paid = SYDFCompetition.isPaidCompetition(currentComp);
+        const insertedRow = result.data || fullPayload;
         successData = {
           ...fullPayload,
+          ...insertedRow,
           compTitle: currentComp.title,
           compDate: currentComp.event_date,
           regFee: currentComp.reg_fee,
@@ -835,34 +967,250 @@
         document.getElementById("displayCompName").textContent =
           currentComp.title;
 
+        renderSuccessAccessUI(paid, paymentValidation);
+      }
+
+      function sanitizeHttpUrl(rawUrl) {
+        if (!rawUrl) return "";
+        try {
+          const parsed = new URL(String(rawUrl), window.location.origin);
+          if (parsed.protocol === "http:" || parsed.protocol === "https:") {
+            return parsed.toString();
+          }
+        } catch (_) {}
+        return "";
+      }
+
+      function renderSuccessAccessUI(paid, paymentValidation) {
         const statusPill = document.getElementById("successStatusPill");
         const subMsg = document.getElementById("successSubMsg");
         const payMeta = document.getElementById("displayPaymentMeta");
+        const pendingNotice = document.getElementById("pendingDownloadNotice");
+        const actionsWrap = document.getElementById("successDownloadActions");
+        const rollBtn = document.getElementById("rollSlipDownloadBtn");
+        const bookBtn = document.getElementById("bookDownloadBtn");
 
-        if (paid) {
-          statusPill.className = "success-status-pill pending";
-          statusPill.textContent = "⏳ Pending Payment Verification";
-          subMsg.textContent =
-            "Aapki application aur payment proof submit ho gaya hai. Admin verify karne ke baad approve karega.";
-          payMeta.textContent = `Method: ${paymentValidation.method} | Trx / Ref: ${paymentValidation.transactionId}`;
-        } else {
+        const parsed = SYDFCompetition.parseRegistrationPayment(successData);
+        const unlocked = SYDFCompetition.canAccessDownloads(successData);
+
+        if (unlocked) {
           statusPill.className = "success-status-pill approved";
-          statusPill.textContent = "✅ Registration Approved";
-          subMsg.textContent =
-            "Aapki application kamyabi se submit aur approve ho gayi hai.";
-          payMeta.textContent = "Free Entry";
-        }
+          statusPill.textContent = paid
+            ? "✅ Payment Verified & Approved"
+            : "✅ Registration Approved";
+          subMsg.textContent = paid
+            ? "Aapki payment verify aur registration approve ho gayi hai. Ab aap Roll No Slip aur Book download kar sakte hain."
+            : "Aapki application kamyabi se submit aur approve ho gayi hai.";
+          payMeta.textContent = paid
+            ? `Method: ${parsed.method} | Trx / Ref: ${parsed.transactionId}`
+            : "Free Entry";
 
-        if (currentComp.book_url) {
-          const bookBtn = document.getElementById("bookDownloadBtn");
-          bookBtn.href = currentComp.book_url;
-          bookBtn.style.display = "inline-flex";
+          pendingNotice.style.display = "none";
+          actionsWrap.style.display = "flex";
+          rollBtn.style.display = "inline-flex";
+
+          const safeBook = sanitizeHttpUrl(successData && successData.bookUrl);
+          if (safeBook) {
+            bookBtn.href = safeBook;
+            bookBtn.style.display = "inline-flex";
+          } else {
+            bookBtn.removeAttribute("href");
+            bookBtn.style.display = "none";
+          }
+        } else {
+          // Strict gate: hide BOTH Roll No Slip and Book Download until admin verifies payment
+          actionsWrap.style.display = "none";
+          rollBtn.style.display = "none";
+          bookBtn.removeAttribute("href");
+          bookBtn.style.display = "none";
+
+          if (parsed.status === "Rejected") {
+            statusPill.className = "success-status-pill rejected";
+            statusPill.textContent = "❌ Payment Rejected";
+            subMsg.textContent =
+              "Aapki payment verify nahi ho saki. Meharbani farma kar admin se rabta karein.";
+            pendingNotice.style.display = "none";
+          } else {
+            statusPill.className = "success-status-pill pending";
+            statusPill.textContent = "⏳ Pending Payment Verification";
+            subMsg.textContent =
+              "Aapki application aur payment proof submit ho gaya hai. Admin verify karne ke baad Roll No Slip aur Book unlock ho jayegi.";
+            pendingNotice.style.display = "block";
+          }
+          const m = (paymentValidation && paymentValidation.method) || parsed.method;
+          const trx = (paymentValidation && paymentValidation.transactionId) || parsed.transactionId;
+          payMeta.textContent = `Method: ${m} | Trx / Ref: ${trx}`;
         }
       }
 
-      // ✅ ROLL NO SLIP PDF GENERATION
-      function downloadRollSlip() {
-        if (!successData) return;
+      async function fetchRegistrationWithCompetition(queryText) {
+        const clean = String(queryText || "").replace(/[%(),]/g, "").trim();
+        if (!clean) return [];
+
+        const isRollLookup = /^sydf-/i.test(clean);
+        let regs = [];
+
+        if (isRollLookup) {
+          const { data } = await supabaseClient
+            .from("competition_registrations")
+            .select("*")
+            .ilike("roll_no", clean)
+            .order("created_at", { ascending: false })
+            .limit(5);
+          regs = data || [];
+        } else {
+          const { data } = await supabaseClient
+            .from("competition_registrations")
+            .select("*")
+            .eq("contact", clean)
+            .order("created_at", { ascending: false })
+            .limit(10);
+          regs = data || [];
+          if (regs.length === 0) {
+            const { data: rollFallback } = await supabaseClient
+              .from("competition_registrations")
+              .select("*")
+              .ilike("roll_no", clean)
+              .order("created_at", { ascending: false })
+              .limit(5);
+            regs = rollFallback || [];
+          }
+        }
+
+        if (regs.length === 0) return [];
+
+        const compIds = Array.from(
+          new Set(regs.map((r) => r.competition_id).filter((id) => id != null)),
+        );
+        const compMap = {};
+        if (compIds.length > 0) {
+          const { data: comps } = await supabaseClient
+            .from("competitions")
+            .select("id, title, event_date, reg_fee, book_url")
+            .in("id", compIds);
+          (comps || []).forEach((c) => {
+            compMap[String(c.id)] = c;
+          });
+        }
+
+        return regs.map((r) => {
+          const comp = compMap[String(r.competition_id)] || {};
+          return {
+            ...r,
+            compTitle: comp.title || "Competition",
+            compDate: comp.event_date || null,
+            regFee: comp.reg_fee != null ? comp.reg_fee : 0,
+            bookUrl: comp.book_url || null,
+          };
+        });
+      }
+
+      let lookupMatchedRows = [];
+
+      async function handleStatusLookup(e) {
+        e.preventDefault();
+        const inputEl = document.getElementById("lookupQuery");
+        const resultsEl = document.getElementById("lookupResults");
+        const btn = document.getElementById("btnLookupStatus");
+        const q = (inputEl && inputEl.value ? inputEl.value : "").trim();
+        if (!q || !resultsEl) return;
+
+        btn.disabled = true;
+        btn.textContent = "Checking...";
+        resultsEl.innerHTML = "";
+
+        try {
+          lookupMatchedRows = await fetchRegistrationWithCompetition(q);
+          if (lookupMatchedRows.length === 0) {
+            resultsEl.innerHTML =
+              '<div class="lookup-result-card"><p>Koi record nahi mila. Apna exact Roll Number (maslan SYDF-PUB-1234) ya Contact Number check karein.</p></div>';
+            return;
+          }
+
+          resultsEl.innerHTML = lookupMatchedRows
+            .map((row, idx) => {
+              const p = SYDFCompetition.parseRegistrationPayment(row);
+              const unlocked = SYDFCompetition.canAccessDownloads(row);
+              const pillCls =
+                p.status === "Approved"
+                  ? "approved"
+                  : p.status === "Rejected"
+                    ? "rejected"
+                    : "pending";
+              const pillText =
+                p.status === "Approved"
+                  ? "✅ Verified / Approved"
+                  : p.status === "Rejected"
+                    ? "❌ Payment Rejected"
+                    : "⏳ Pending Payment Verification";
+
+              const safeBook = unlocked ? sanitizeHttpUrl(row.bookUrl) : "";
+              const actionsHtml = unlocked
+                ? `<div class="action-btns" style="justify-content: flex-start; margin-top: 12px;">
+                    <button type="button" class="btn-download btn-dl-roll" onclick="downloadRollSlipForLookup(${idx})">📥 Download Roll No Slip</button>
+                    ${safeBook ? `<a class="btn-download btn-dl-book" href="${SYDFCompetition.escapeHtml(safeBook)}" target="_blank" rel="noopener noreferrer">📚 Download Competition Book</a>` : ""}
+                  </div>`
+                : `<p style="margin-top: 10px; color: var(--warm-text); font-weight: 600;">🔒 ${p.status === "Rejected" ? "Payment verify nahi hui. Roll No Slip aur Book unavailable hain." : "Admin ki payment verification ke baad Roll No Slip aur Competition Book yahan unlock ho jayengi."}</p>`;
+
+              return `
+                <div class="lookup-result-card">
+                  <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+                    <h4>${SYDFCompetition.escapeHtml(row.full_name)} — <span style="font-family:monospace;">${SYDFCompetition.escapeHtml(row.roll_no)}</span></h4>
+                    <span class="success-status-pill ${pillCls}" style="margin-bottom:0;">${pillText}</span>
+                  </div>
+                  <p>🏆 ${SYDFCompetition.escapeHtml(row.compTitle)} &nbsp;|&nbsp; 💳 ${SYDFCompetition.escapeHtml(p.method)}${p.transactionId !== "-" ? " (" + SYDFCompetition.escapeHtml(p.transactionId) + ")" : ""}</p>
+                  ${actionsHtml}
+                </div>
+              `;
+            })
+            .join("");
+        } catch (err) {
+          resultsEl.innerHTML =
+            '<div class="lookup-result-card"><p>Status check karne mein masla aaya. Dobara koshish karein.</p></div>';
+        } finally {
+          btn.disabled = false;
+          btn.textContent = "Check Status";
+        }
+      }
+
+      async function refreshSuccessVerification() {
+        if (!successData || !successData.roll_no) return;
+        const btn = document.getElementById("refreshSuccessStatusBtn");
+        if (btn) {
+          btn.disabled = true;
+          btn.textContent = "⏳ Checking...";
+        }
+        try {
+          const rows = await fetchRegistrationWithCompetition(successData.roll_no);
+          if (rows && rows.length > 0) {
+            successData = {
+              ...successData,
+              ...rows[0],
+            };
+            renderSuccessAccessUI(SYDFCompetition.isPaidCompetition({ reg_fee: successData.regFee }), null);
+          }
+        } finally {
+          if (btn) {
+            btn.disabled = false;
+            btn.textContent = "🔄 Check Verification Status";
+          }
+        }
+      }
+
+      function downloadRollSlipForLookup(idx) {
+        const row = lookupMatchedRows[idx];
+        if (!row) return;
+        downloadRollSlip(row);
+      }
+
+      // ✅ ROLL NO SLIP PDF GENERATION (ONLY WHEN VERIFIED/APPROVED)
+      function downloadRollSlip(targetData) {
+        const slipData = targetData || successData;
+        if (!slipData) return;
+        if (!SYDFCompetition.canAccessDownloads(slipData)) {
+          showCompError("🔒 Aapki payment abhi verify nahi hui. Admin verification ke baad Roll No Slip download hogi.");
+          return;
+        }
         const { jsPDF } = window.jspdf;
         const doc = new jsPDF({
           orientation: "portrait",
@@ -891,19 +1239,19 @@
         doc.setTextColor(15, 32, 39);
         doc.setFontSize(12);
         doc.setFont("helvetica", "bold");
-        doc.text("Competition: " + successData.compTitle, 10, 35);
+        doc.text("Competition: " + slipData.compTitle, 10, 35);
 
         doc.setFontSize(10);
         doc.setFont("helvetica", "normal");
         doc.text(
           "Event Date: " +
-            (successData.compDate
-              ? new Date(successData.compDate).toLocaleDateString()
+            (slipData.compDate
+              ? new Date(slipData.compDate).toLocaleDateString()
               : "TBA"),
           10,
           42,
         );
-        doc.text("City: " + successData.city, 10, 48);
+        doc.text("City: " + slipData.city, 10, 48);
 
         // Roll No Box
         doc.setFillColor(240, 253, 249);
@@ -917,7 +1265,7 @@
         doc.setTextColor(26, 188, 156);
         doc.setFontSize(18);
         doc.setFont("helvetica", "bold");
-        doc.text(successData.roll_no, pageW / 2, 70, { align: "center" });
+        doc.text(slipData.roll_no, pageW / 2, 70, { align: "center" });
 
         // Details
         doc.setTextColor(15, 32, 39);
@@ -926,51 +1274,46 @@
         let y = 85;
         doc.text("Name:", 10, y);
         doc.setFont("helvetica", "bold");
-        doc.text(successData.full_name, 40, y);
+        doc.text(slipData.full_name, 40, y);
         y += 7;
         doc.setFont("helvetica", "normal");
         doc.text("Father Name:", 10, y);
         doc.setFont("helvetica", "bold");
-        doc.text(successData.father_name, 40, y);
+        doc.text(slipData.father_name, 40, y);
         y += 7;
-        if (successData.school_name) {
+        if (slipData.school_name) {
           doc.setFont("helvetica", "normal");
           doc.text("School:", 10, y);
           doc.setFont("helvetica", "bold");
-          doc.text(successData.school_name, 40, y);
+          doc.text(slipData.school_name, 40, y);
           y += 7;
         }
-        if (successData.class_grade) {
+        if (slipData.class_grade) {
           doc.setFont("helvetica", "normal");
           doc.text("Class:", 10, y);
           doc.setFont("helvetica", "bold");
-          doc.text(successData.class_grade, 40, y);
+          doc.text(slipData.class_grade, 40, y);
           y += 7;
         }
         doc.setFont("helvetica", "normal");
         doc.text("Contact:", 10, y);
         doc.setFont("helvetica", "bold");
-        doc.text(successData.contact, 40, y);
+        doc.text(slipData.contact, 40, y);
         y += 7;
         doc.setFont("helvetica", "normal");
         doc.text("Payment:", 10, y);
         doc.setFont("helvetica", "bold");
+        const parsedSlipPay = SYDFCompetition.parseRegistrationPayment(slipData);
         const payText =
-          successData.payment_method === "Free"
+          parsedSlipPay.method === "Free" || parsedSlipPay.method === "Free / N/A"
             ? "Free Entry"
-            : `${successData.payment_method} (${successData.transaction_id || "-"})`;
+            : `${parsedSlipPay.method} (${parsedSlipPay.transactionId || "-"})`;
         doc.text(payText, 40, y);
         y += 7;
         doc.setFont("helvetica", "normal");
         doc.text("Status:", 10, y);
         doc.setFont("helvetica", "bold");
-        doc.text(
-          successData.status === "Approved"
-            ? "Approved"
-            : "Pending Payment Verification",
-          40,
-          y,
-        );
+        doc.text("Approved / Verified", 40, y);
 
         // Footer
         doc.setDrawColor(200, 200, 200);
@@ -987,7 +1330,7 @@
         doc.setFont("helvetica", "normal");
         doc.text("Powered by SYDF", pageW / 2, pageH - 8, { align: "center" });
 
-        doc.save(`RollSlip_${successData.roll_no}.pdf`);
+        doc.save(`RollSlip_${slipData.roll_no}.pdf`);
       }
     </script>
   </body>

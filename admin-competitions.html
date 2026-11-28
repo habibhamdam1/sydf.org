@@ -11,6 +11,8 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="js/supabase-config.js"></script>
     <script src="js/competition-utils.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
     <style>
       .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0, 0, 0, 0.7); backdrop-filter: blur(5px); z-index: 9999; justify-content: center; align-items: center; padding: 20px; overflow-y: auto; }
       .modal-overlay.active { display: flex; }
@@ -74,6 +76,10 @@
       .admin-inline-msg.err { background: rgba(239, 68, 68, 0.15); border: 1px solid rgba(239, 68, 68, 0.35); color: #b91c1c; }
       html[data-theme="dark"] .admin-inline-msg.ok { color: #6ee7b7; }
       html[data-theme="dark"] .admin-inline-msg.err { color: #fca5a5; }
+      .btn-pdf-export { padding: 9px 15px; background: rgba(245, 158, 11, 0.16); color: #b45309; border: 1px solid rgba(245, 158, 11, 0.35); border-radius: 10px; cursor: pointer; font-size: 12.5px; font-weight: 700; font-family: "Poppins", sans-serif; display: inline-flex; align-items: center; gap: 6px; transition: 0.2s; }
+      .btn-pdf-export:hover:not(:disabled) { transform: translateY(-1px); background: rgba(245, 158, 11, 0.24); }
+      .btn-pdf-export:disabled { opacity: 0.6; cursor: not-allowed; }
+      html[data-theme="dark"] .btn-pdf-export { color: #fcd34d; }
     </style>
   </head>
   <body class="dashboard-body">
@@ -142,9 +148,14 @@
             <h1 style="color: white">🏆 Competitions & Quizzes</h1>
             <p style="color: rgba(255,255,255,0.7)">Create and manage public contests</p>
           </div>
-          <button id="addCompBtn" style="display: flex; align-items: center; gap: 8px; padding: 12px 24px; background: linear-gradient(135deg, #1abc9c, #16a085); color: white; border: none; border-radius: 12px; font-family: Poppins; font-size: 14px; font-weight: 600; cursor: pointer;">
-            <span>＋</span> Create New Competition
-          </button>
+          <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center;">
+            <button id="exportAllPdfBtn" type="button" class="btn-pdf-export" onclick="downloadAllCompetitionsApplicantsPdf()" style="padding: 12px 18px; font-size: 13.5px; border-radius: 12px;">
+              📄 All Applicants PDF
+            </button>
+            <button id="addCompBtn" style="display: flex; align-items: center; gap: 8px; padding: 12px 24px; background: linear-gradient(135deg, #1abc9c, #16a085); color: white; border: none; border-radius: 12px; font-family: Poppins; font-size: 14px; font-weight: 600; cursor: pointer;">
+              <span>＋</span> Create New Competition
+            </button>
+          </div>
         </div>
 
         <div id="adminCompNotice" class="admin-inline-msg"></div>
@@ -196,7 +207,7 @@
           <div class="form-group">
             <label>Book / Syllabus PDF (Optional)</label>
             <input type="file" id="compBook" accept=".pdf" style="padding: 10px; background: rgba(255,255,255,0.05); border: 1px dashed rgba(255,255,255,0.2);" />
-            <small style="color: #aaa; font-size: 11px; display: block; margin-top: 5px;">Upload PDF (Competitors will download this after applying).</small>
+            <small style="color: #aaa; font-size: 11px; display: block; margin-top: 5px;">Upload PDF (Verified applicants can download this after payment verification).</small>
           </div>
           <div class="form-group">
             <label>Description / Rules</label>
@@ -225,6 +236,9 @@
             <option value="Approved">Verified / Approved</option>
             <option value="Rejected">Rejected</option>
           </select>
+          <button type="button" id="btnDownloadApplicantsPdf" class="btn-pdf-export" onclick="downloadModalApplicantsPdf()">
+            📄 Download PDF
+          </button>
         </div>
         <div style="max-height: 56vh; overflow: auto;">
           <table class="applicants-table">
@@ -394,6 +408,7 @@
                 </div>
                 <div class="comp-actions">
                   <button class="btn-view" onclick="viewApplicants(${c.id}, '${SYDFCompetition.escapeHtml(c.title).replace(/'/g, "\\'")}')">👁️ Applicants &amp; Verify</button>
+                  <button class="btn-pdf-export" onclick="downloadCompetitionApplicantsPdf(${c.id})">📄 PDF</button>
                   <button class="btn-view" onclick="editComp(${c.id})">✏️ Edit</button>
                   <button class="btn-close-comp" onclick="toggleCompStatus(${c.id}, '${c.status}')">${c.status === "Open" ? "🔒 Close" : "🔓 Open"}</button>
                   <button class="btn-del-comp" onclick="deleteComp(${c.id})">🗑️</button>
@@ -462,27 +477,11 @@
         renderApplicantsTable();
       };
 
-      function renderApplicantsTable() {
-        const tbody = document.getElementById("applicantsBody");
-        const pillsEl = document.getElementById("appSummaryPills");
+      function getFilteredApplicants() {
         const q = (document.getElementById("appSearch").value || "").trim().toLowerCase();
         const statusFilter = document.getElementById("appStatusFilter").value;
 
-        let pendingCount = 0;
-        let approvedCount = 0;
-        currentApplicants.forEach((r) => {
-          const parsed = SYDFCompetition.parseRegistrationPayment(r);
-          if (parsed.status === "Pending") pendingCount++;
-          if (parsed.status === "Approved") approvedCount++;
-        });
-
-        pillsEl.innerHTML = `
-          <span class="app-summary-pill">Total: ${currentApplicants.length}</span>
-          <span class="app-summary-pill">⏳ Pending: ${pendingCount}</span>
-          <span class="app-summary-pill">✅ Verified: ${approvedCount}</span>
-        `;
-
-        const filtered = currentApplicants.filter((r) => {
+        return currentApplicants.filter((r) => {
           const parsed = SYDFCompetition.parseRegistrationPayment(r);
           if (statusFilter !== "All" && parsed.status !== statusFilter) return false;
           if (!q) return true;
@@ -498,6 +497,27 @@
             .toLowerCase();
           return haystack.includes(q);
         });
+      }
+
+      function renderApplicantsTable() {
+        const tbody = document.getElementById("applicantsBody");
+        const pillsEl = document.getElementById("appSummaryPills");
+
+        let pendingCount = 0;
+        let approvedCount = 0;
+        currentApplicants.forEach((r) => {
+          const parsed = SYDFCompetition.parseRegistrationPayment(r);
+          if (parsed.status === "Pending") pendingCount++;
+          if (parsed.status === "Approved") approvedCount++;
+        });
+
+        pillsEl.innerHTML = `
+          <span class="app-summary-pill">Total: ${currentApplicants.length}</span>
+          <span class="app-summary-pill">⏳ Pending: ${pendingCount}</span>
+          <span class="app-summary-pill">✅ Verified: ${approvedCount}</span>
+        `;
+
+        const filtered = getFilteredApplicants();
 
         if (filtered.length === 0) {
           tbody.innerHTML =
@@ -594,6 +614,211 @@
           false,
           "modalNotice",
         );
+      };
+
+      function buildSafePdfFilename(rawName) {
+        return String(rawName || "SYDF-Applicants")
+          .replace(/[^a-zA-Z0-9_-]+/g, "-")
+          .replace(/^-+|-+$/g, "")
+          .slice(0, 64) || "SYDF-Applicants";
+      }
+
+      function exportApplicantsToPdf({ title, subtitle, applicants, includeCompetitionColumn, compLookup, filename }) {
+        if (!window.jspdf || !window.jspdf.jsPDF) {
+          notifyAdmin("❌ PDF library failed to load. Please refresh the page.", true);
+          return false;
+        }
+        const rows = SYDFCompetition.buildApplicantsPdfRows(applicants, compLookup);
+        if (rows.length === 0) {
+          notifyAdmin("⚠️ No applicants found to export.", true, currentViewingCompId ? "modalNotice" : "adminCompNotice");
+          return false;
+        }
+
+        const verifiedCount = rows.filter((r) => r.status === "Verified").length;
+        const pendingCount = rows.filter((r) => r.status === "Pending").length;
+        const rejectedCount = rows.filter((r) => r.status === "Rejected").length;
+
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
+        const pageW = doc.internal.pageSize.getWidth();
+        const pageH = doc.internal.pageSize.getHeight();
+
+        // Brand Header
+        doc.setFillColor(15, 32, 39);
+        doc.rect(0, 0, pageW, 28, "F");
+        doc.setFillColor(26, 188, 156);
+        doc.rect(0, 26, pageW, 2, "F");
+
+        doc.setTextColor(26, 188, 156);
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(16);
+        doc.text("SYDF — SWAT YOUTH DEVELOPMENT FORUM", 14, 12);
+
+        doc.setTextColor(255, 255, 255);
+        doc.setFontSize(11);
+        doc.text(title || "Competition Applicants List", 14, 20);
+
+        doc.setFont("helvetica", "normal");
+        doc.setFontSize(9);
+        doc.text("Generated: " + new Date().toLocaleString(), pageW - 14, 12, { align: "right" });
+        doc.text(
+          `Total: ${rows.length}  |  Verified: ${verifiedCount}  |  Pending: ${pendingCount}  |  Rejected: ${rejectedCount}`,
+          pageW - 14,
+          20,
+          { align: "right" },
+        );
+
+        doc.setTextColor(60, 60, 60);
+        doc.setFontSize(9.5);
+        doc.text(subtitle || "Official Applicant Register", 14, 35);
+
+        const headCols = includeCompetitionColumn
+          ? [["#", "Roll No", "Applicant Name", "Father's Name", "Competition", "Institution / City", "Class", "Contact", "Payment", "Trx ID", "Status"]]
+          : [["#", "Roll No", "Applicant Name", "Father's Name", "Institution / City", "Class", "Contact", "CNIC", "Payment", "Trx ID", "Status"]];
+
+        const bodyRows = rows.map((r) =>
+          includeCompetitionColumn
+            ? [
+                r.index,
+                r.rollNo,
+                r.fullName,
+                r.fatherName,
+                r.competitionTitle,
+                r.institutionCity,
+                r.classGrade,
+                r.contact,
+                r.method,
+                r.transactionId,
+                r.status,
+              ]
+            : [
+                r.index,
+                r.rollNo,
+                r.fullName,
+                r.fatherName,
+                r.institutionCity,
+                r.classGrade,
+                r.contact,
+                r.cnic,
+                r.method,
+                r.transactionId,
+                r.status,
+              ],
+        );
+
+        doc.autoTable({
+          head: headCols,
+          body: bodyRows,
+          startY: 39,
+          theme: "grid",
+          styles: { font: "helvetica", fontSize: 8.5, cellPadding: 2.5, overflow: "linebreak" },
+          headStyles: { fillColor: [26, 188, 156], textColor: [255, 255, 255], fontStyle: "bold" },
+          alternateRowStyles: { fillColor: [244, 250, 249] },
+          margin: { left: 10, right: 10, bottom: 16 },
+        });
+
+        const totalPages = doc.internal.getNumberOfPages();
+        for (let i = 1; i <= totalPages; i++) {
+          doc.setPage(i);
+          doc.setFontSize(8);
+          doc.setTextColor(130, 130, 130);
+          doc.text("Swat Youth Development Forum — Confidential Admin Report", 10, pageH - 7);
+          doc.text(`Page ${i} of ${totalPages}`, pageW - 10, pageH - 7, { align: "right" });
+        }
+
+        doc.save(filename || "SYDF-Competition-Applicants.pdf");
+        return true;
+      }
+
+      window.downloadModalApplicantsPdf = function () {
+        const filtered = getFilteredApplicants();
+        if (filtered.length === 0) {
+          notifyAdmin("⚠️ No matching applicants to export.", true, "modalNotice");
+          return;
+        }
+        const comp = allCompetitions.find((c) => String(c.id) === String(currentViewingCompId));
+        const compTitle = comp ? comp.title : document.getElementById("viewTitle").textContent.replace(/^Applicants\s*-\s*/i, "");
+        const filterVal = document.getElementById("appStatusFilter").value;
+        const filterText = filterVal === "All" ? "All Applicants" : `Filter: ${filterVal}`;
+        const saved = exportApplicantsToPdf({
+          title: `Applicants List — ${compTitle}`,
+          subtitle: `${filterText} | Event Date: ${comp && comp.event_date ? new Date(comp.event_date).toLocaleDateString() : "TBA"}`,
+          applicants: filtered,
+          includeCompetitionColumn: false,
+          filename: `${buildSafePdfFilename(compTitle)}-Applicants.pdf`,
+        });
+        if (saved) notifyAdmin("📄 Applicants PDF downloaded!", false, "modalNotice");
+      };
+
+      window.downloadCompetitionApplicantsPdf = async function (compId) {
+        const comp = allCompetitions.find((c) => String(c.id) === String(compId));
+        const compTitle = comp ? comp.title : `Competition-${compId}`;
+        const { data, error } = await supabaseClient
+          .from("competition_registrations")
+          .select("*")
+          .eq("competition_id", compId)
+          .order("created_at", { ascending: false });
+
+        if (error) {
+          notifyAdmin("❌ Could not fetch applicants: " + error.message, true);
+          return;
+        }
+        if (!data || data.length === 0) {
+          notifyAdmin(`⚠️ No applicants registered yet for "${compTitle}".`, true);
+          return;
+        }
+
+        const saved = exportApplicantsToPdf({
+          title: `Applicants List — ${compTitle}`,
+          subtitle: `Category: ${comp ? comp.category : "-"} | Event Date: ${comp && comp.event_date ? new Date(comp.event_date).toLocaleDateString() : "TBA"}`,
+          applicants: data,
+          includeCompetitionColumn: false,
+          filename: `${buildSafePdfFilename(compTitle)}-Applicants.pdf`,
+        });
+        if (saved) notifyAdmin(`📄 PDF downloaded for ${compTitle}!`);
+      };
+
+      window.downloadAllCompetitionsApplicantsPdf = async function () {
+        const btn = document.getElementById("exportAllPdfBtn");
+        if (btn) {
+          btn.disabled = true;
+          btn.textContent = "⏳ Exporting PDF...";
+        }
+        try {
+          const { data, error } = await supabaseClient
+            .from("competition_registrations")
+            .select("*")
+            .order("created_at", { ascending: false });
+
+          if (error) {
+            notifyAdmin("❌ Could not fetch applicants: " + error.message, true);
+            return;
+          }
+          if (!data || data.length === 0) {
+            notifyAdmin("⚠️ No competition applicants registered yet.", true);
+            return;
+          }
+
+          const compLookup = {};
+          allCompetitions.forEach((c) => {
+            compLookup[String(c.id)] = c.title || `Competition #${c.id}`;
+          });
+
+          const saved = exportApplicantsToPdf({
+            title: "All Competition Applicants Register",
+            subtitle: `Combined export across ${allCompetitions.length || 1} competition(s)`,
+            applicants: data,
+            includeCompetitionColumn: true,
+            compLookup,
+            filename: "SYDF-All-Competition-Applicants.pdf",
+          });
+          if (saved) notifyAdmin(`📄 All applicants PDF downloaded (${data.length} records)!`);
+        } finally {
+          if (btn) {
+            btn.disabled = false;
+            btn.textContent = "📄 All Applicants PDF";
+          }
+        }
       };
     </script>
   </body>

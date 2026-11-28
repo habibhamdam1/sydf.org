@@ -205,6 +205,49 @@
     );
   }
 
+  function canAccessDownloads(reg) {
+    if (!reg) return false;
+    const parsed = parseRegistrationPayment(reg);
+    return parsed.status === "Approved";
+  }
+
+  function buildApplicantsPdfRows(applicants, compLookup) {
+    const list = Array.isArray(applicants) ? applicants : [];
+    const lookup = compLookup && typeof compLookup === "object" ? compLookup : null;
+    return list.map((r, idx) => {
+      const p = parseRegistrationPayment(r);
+      const statusLabel =
+        p.status === "Approved"
+          ? "Verified"
+          : p.status === "Rejected"
+            ? "Rejected"
+            : "Pending";
+      const instParts = [];
+      if (r && r.school_name) instParts.push(String(r.school_name).trim());
+      if (r && r.city) instParts.push(String(r.city).trim());
+      const instText = instParts.join(" / ") || "-";
+      const compName =
+        (r && r.competition_title) ||
+        (lookup && r && r.competition_id != null && lookup[String(r.competition_id)]) ||
+        "-";
+
+      return {
+        index: String(idx + 1),
+        rollNo: (r && r.roll_no) || "-",
+        fullName: (r && r.full_name) || "-",
+        fatherName: (r && r.father_name) || "-",
+        institutionCity: instText,
+        classGrade: (r && r.class_grade) || "-",
+        contact: (r && r.contact) || "-",
+        cnic: (r && r.cnic_bform) || "-",
+        method: p.method || "-",
+        transactionId: p.transactionId || "-",
+        status: statusLabel,
+        competitionTitle: compName,
+      };
+    });
+  }
+
   return {
     ALLOWED_METHODS,
     DEFAULT_PAYMENT_ACCOUNTS,
@@ -217,5 +260,7 @@
     parseRegistrationPayment,
     buildVerificationUpdate,
     isMissingColumnError,
+    canAccessDownloads,
+    buildApplicantsPdfRows,
   };
 });

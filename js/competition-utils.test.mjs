@@ -11,6 +11,8 @@ const {
   parseRegistrationPayment,
   buildVerificationUpdate,
   isMissingColumnError,
+  canAccessDownloads,
+  buildApplicantsPdfRows,
 } = globalThis.SYDFCompetition;
 
 test("formatFeeLabel renders Free or formatted Rs.", () => {
@@ -152,4 +154,61 @@ test("Bank Transfer is excluded and JazzCash/EasyPaisa numbers extract from desc
     jazzcash: "03001122334",
     easypaisa: "03455566778",
   });
+});
+
+test("canAccessDownloads gates slip and book behind admin payment verification", () => {
+  assert.equal(canAccessDownloads(null), false);
+  assert.equal(canAccessDownloads({ status: "Pending", payment_status: "Pending" }), false);
+  assert.equal(canAccessDownloads({ status: "Pending | JazzCash | Trx: TID123" }), false);
+  assert.equal(canAccessDownloads({ status: "Rejected" }), false);
+  assert.equal(canAccessDownloads({ status: "Approved", payment_status: "Verified" }), true);
+  assert.equal(canAccessDownloads({ status: "Approved | Cash | Trx: CASH" }), true);
+});
+
+test("buildApplicantsPdfRows formats applicant details cleanly for PDF export", () => {
+  const rows = buildApplicantsPdfRows(
+    [
+      {
+        competition_id: 7,
+        roll_no: "SYDF-PUB-1001",
+        full_name: "Bilal Ahmad",
+        father_name: "Tariq Ahmad",
+        city: "Mingora",
+        contact: "03001112223",
+        status: "Pending | JazzCash | Trx: TID998877",
+      },
+      {
+        competition_id: 7,
+        roll_no: "SYDF-SCH-1002",
+        full_name: "Sanaullah",
+        father_name: "Fazal Rahman",
+        school_name: "GHS Swat",
+        class_grade: "10th",
+        city: "Saidu Sharif",
+        contact: "03441234567",
+        payment_method: "Cash",
+        transaction_id: "CASH",
+        status: "Approved",
+      },
+    ],
+    { "7": "Youth Quiz 2026" },
+  );
+
+  assert.equal(rows.length, 2);
+  assert.deepEqual(rows[0], {
+    index: "1",
+    rollNo: "SYDF-PUB-1001",
+    fullName: "Bilal Ahmad",
+    fatherName: "Tariq Ahmad",
+    institutionCity: "Mingora",
+    classGrade: "-",
+    contact: "03001112223",
+    cnic: "-",
+    method: "JazzCash",
+    transactionId: "TID998877",
+    status: "Pending",
+    competitionTitle: "Youth Quiz 2026",
+  });
+  assert.equal(rows[1].institutionCity, "GHS Swat / Saidu Sharif");
+  assert.equal(rows[1].status, "Verified");
 });
