@@ -463,7 +463,7 @@
               <input
                 type="text"
                 id="lookupQuery"
-                placeholder="Roll No (e.g. SYDF-PUB-1234) or Contact (03XX-XXXXXXX)"
+                placeholder="Roll No (e.g. SYDF-PUB-M-4233) or Contact (03XX-XXXXXXX)"
                 required
               />
               <button type="submit" class="btn-apply" id="btnLookupStatus">
@@ -557,9 +557,19 @@
                 />
               </div>
             </div>
-            <div class="form-group">
-              <label>Email (Optional)</label>
-              <input type="email" id="email" placeholder="your@email.com" />
+            <div class="form-row">
+              <div class="form-group">
+                <label for="gender">Gender *</label>
+                <select id="gender" required>
+                  <option value="">Select Gender</option>
+                  <option value="Male">Male</option>
+                  <option value="Female">Female</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="email">Email (Optional)</label>
+                <input type="email" id="email" placeholder="your@email.com" />
+              </div>
             </div>
 
             <div id="paymentSection" class="payment-proof-box" style="display: none">
@@ -898,17 +908,22 @@
           return;
         }
 
+        const selectedGender = SYDFCompetition.normalizeGender(
+          document.getElementById("gender").value,
+        );
+        if (!selectedGender) {
+          showCompError("Please select your Gender (Male or Female).");
+          return;
+        }
+
         const btn = document.getElementById("btnSubmit");
         btn.disabled = true;
         btn.textContent = "Submitting...";
 
-        const catCode = currentComp.category.substring(0, 3).toUpperCase();
-        const randomNum = Math.floor(1000 + Math.random() * 9000);
-        const rollNo = `SYDF-${catCode}-${randomNum}`;
-
         const formValues = {
           fullName: document.getElementById("fullName").value,
           fatherName: document.getElementById("fatherName").value,
+          gender: selectedGender,
           schoolName: document.getElementById("schoolName").value,
           classGrade: document.getElementById("classGrade").value,
           contact: document.getElementById("contact").value,
@@ -917,30 +932,64 @@
           city: document.getElementById("city").value,
         };
 
-        const { fullPayload, fallbackPayload } =
-          SYDFCompetition.buildRegistrationPayload({
+        async function fetchExistingRollNos(compId) {
+          const { data: existingRows, error } = await supabaseClient
+            .from("competition_registrations")
+            .select("roll_no")
+            .eq("competition_id", compId)
+            .order("id", { ascending: false })
+            .limit(2000);
+          if (error) {
+            console.warn("Could not fetch existing roll numbers:", error.message);
+          }
+          return (existingRows || []).map((row) => row.roll_no);
+        }
+
+        async function attemptInsert(existingRollNos) {
+          const generatedRollNo = SYDFCompetition.generateSerialRollNumber({
+            category: currentComp.category,
+            gender: selectedGender,
+            existingRollNos,
+          });
+          const payloads = SYDFCompetition.buildRegistrationPayload({
             comp: currentComp,
             formValues,
-            rollNo,
+            rollNo: generatedRollNo,
             payment: paymentValidation,
           });
 
-        let result = await supabaseClient
-          .from("competition_registrations")
-          .insert([fullPayload])
-          .select()
-          .single();
-
-        if (
-          result.error &&
-          SYDFCompetition.isMissingColumnError(result.error)
-        ) {
-          result = await supabaseClient
+          let res = await supabaseClient
             .from("competition_registrations")
-            .insert([fallbackPayload])
+            .insert([payloads.fullPayload])
             .select()
             .single();
+
+          if (res.error && SYDFCompetition.isMissingColumnError(res.error)) {
+            res = await supabaseClient
+              .from("competition_registrations")
+              .insert([payloads.fallbackPayload])
+              .select()
+              .single();
+          }
+
+          return { res, rollNo: generatedRollNo, fullPayload: payloads.fullPayload };
         }
+
+        let existingRolls = await fetchExistingRollNos(currentComp.id);
+        let attempt = await attemptInsert(existingRolls);
+
+        if (
+          attempt.res.error &&
+          (String(attempt.res.error.code || "") === "23505" ||
+            String(attempt.res.error.message || "").toLowerCase().includes("duplicate"))
+        ) {
+          existingRolls = await fetchExistingRollNos(currentComp.id);
+          attempt = await attemptInsert(existingRolls);
+        }
+
+        const rollNo = attempt.rollNo;
+        const fullPayload = attempt.fullPayload;
+        const result = attempt.res;
 
         btn.disabled = false;
         btn.textContent = "Submit Application";
@@ -1152,13 +1201,16 @@
                   </div>`
                 : `<p style="margin-top: 10px; color: var(--warm-text); font-weight: 600;">🔒 ${p.status === "Rejected" ? "Payment verify nahi hui. Roll No Slip aur Book unavailable hain." : "Admin ki payment verification ke baad Roll No Slip aur Competition Book yahan unlock ho jayengi."}</p>`;
 
+              const rowGender = SYDFCompetition.inferGenderFromRegistration(row);
+              const genderBit = rowGender !== "-" ? ` &nbsp;|&nbsp; 👤 ${SYDFCompetition.escapeHtml(rowGender)}` : "";
+
               return `
                 <div class="lookup-result-card">
                   <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
                     <h4>${SYDFCompetition.escapeHtml(row.full_name)} — <span style="font-family:monospace;">${SYDFCompetition.escapeHtml(row.roll_no)}</span></h4>
                     <span class="success-status-pill ${pillCls}" style="margin-bottom:0;">${pillText}</span>
                   </div>
-                  <p>🏆 ${SYDFCompetition.escapeHtml(row.compTitle)} &nbsp;|&nbsp; 💳 ${SYDFCompetition.escapeHtml(p.method)}${p.transactionId !== "-" ? " (" + SYDFCompetition.escapeHtml(p.transactionId) + ")" : ""}</p>
+                  <p>🏆 ${SYDFCompetition.escapeHtml(row.compTitle)}${genderBit} &nbsp;|&nbsp; 💳 ${SYDFCompetition.escapeHtml(p.method)}${p.transactionId !== "-" ? " (" + SYDFCompetition.escapeHtml(p.transactionId) + ")" : ""}</p>
                   ${actionsHtml}
                 </div>
               `;
@@ -1281,6 +1333,14 @@
         doc.setFont("helvetica", "bold");
         doc.text(slipData.father_name, 40, y);
         y += 7;
+        const slipGender = SYDFCompetition.inferGenderFromRegistration(slipData);
+        if (slipGender && slipGender !== "-") {
+          doc.setFont("helvetica", "normal");
+          doc.text("Gender:", 10, y);
+          doc.setFont("helvetica", "bold");
+          doc.text(slipGender, 40, y);
+          y += 7;
+        }
         if (slipData.school_name) {
           doc.setFont("helvetica", "normal");
           doc.text("School:", 10, y);

@@ -32,6 +32,7 @@
     />
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="js/supabase-config.js"></script>
+    <script src="js/registration-otp-utils.js"></script>
     <script src="js/head-includes.js"></script>
     <style>
       .page-hero {
@@ -588,6 +589,43 @@
       .btn-modal-secondary:hover {
         background: rgba(59, 130, 246, 0.25);
       }
+      .modal-otp-input {
+        width: 100%;
+        padding: 13px 16px;
+        text-align: center;
+        font-size: 22px;
+        font-weight: 700;
+        letter-spacing: 6px;
+        border-radius: 12px;
+        border: 1px solid rgba(255, 255, 255, 0.25);
+        background: rgba(255, 255, 255, 0.08);
+        color: #ffffff;
+        outline: none;
+        margin-bottom: 12px;
+      }
+      .modal-otp-input:focus {
+        border-color: #1abc9c;
+      }
+      .modal-otp-status {
+        display: none;
+        padding: 10px 12px;
+        border-radius: 10px;
+        font-size: 12.5px;
+        margin-bottom: 12px;
+        line-height: 1.5;
+      }
+      .modal-otp-status.error {
+        display: block;
+        background: rgba(239, 68, 68, 0.16);
+        border: 1px solid rgba(239, 68, 68, 0.4);
+        color: #fca5a5;
+      }
+      .modal-otp-status.success {
+        display: block;
+        background: rgba(26, 188, 156, 0.18);
+        border: 1px solid rgba(26, 188, 156, 0.45);
+        color: #5eead4;
+      }
 
       /* Info block */
       .info-notice {
@@ -861,41 +899,57 @@
     </section>
 
     <!-- ==========================================
-         EMAIL VERIFICATION MODAL
+         EMAIL OTP VERIFICATION MODAL
          ========================================== -->
     <div class="email-modal-overlay" id="emailModal">
       <div class="email-modal">
         <div class="email-icon-wrap">📧</div>
-        <h2>Check Your Email!</h2>
-        <p>We've sent a verification link to:</p>
+        <h2>Enter Gmail OTP</h2>
+        <p>We've sent a verification OTP code to:</p>
         <div class="email-address-box" id="modalEmail">-</div>
-        <p style="font-size: 13px; opacity: 0.8; margin-bottom: 20px">
-          Please click the link in the email to verify your account, then you
-          can login.
+        <p style="font-size: 13px; opacity: 0.8; margin-bottom: 14px">
+          Apna Gmail inbox check karein aur OTP code neeche likh kar
+          registration complete karein.
         </p>
 
-        <div class="email-tip-box">
+        <div id="modalOtpStatus" class="modal-otp-status"></div>
+
+        <form id="modalOtpForm">
+          <input
+            type="text"
+            id="modalOtpCode"
+            class="modal-otp-input"
+            inputmode="numeric"
+            autocomplete="one-time-code"
+            maxlength="10"
+            placeholder="000000"
+            required
+          />
+          <div class="modal-actions">
+            <button
+              type="submit"
+              class="btn-modal btn-modal-primary"
+              id="verifyMembershipOtpBtn"
+            >
+              ✅ Verify OTP
+            </button>
+            <button
+              type="button"
+              class="btn-modal btn-modal-secondary"
+              id="resendBtn"
+              onclick="resendEmail()"
+            >
+              🔄 Resend OTP
+            </button>
+          </div>
+        </form>
+
+        <div class="email-tip-box" style="margin-top: 14px">
           <span class="ico">💡</span>
           <div class="txt">
             <strong>Tip:</strong> Email nahi mili? <strong>Spam</strong> ya
             <strong>Promotions</strong> folder check karo.
           </div>
-        </div>
-
-        <div class="modal-actions">
-          <button
-            class="btn-modal btn-modal-primary"
-            onclick="closeEmailModal()"
-          >
-            ✓ Got It
-          </button>
-          <button
-            class="btn-modal btn-modal-secondary"
-            id="resendBtn"
-            onclick="resendEmail()"
-          >
-            🔄 Resend Email
-          </button>
         </div>
       </div>
     </div>
@@ -905,6 +959,8 @@
     <script src="js/main.js"></script>
     <script>
       let verificationEmail = "";
+      let verificationMode = "signup";
+      let pendingMemberProfile = null;
 
       // Check membership status on page load
       window.addEventListener("load", async function () {
@@ -954,13 +1010,20 @@
           '<span class="ico">' +
           (icons[type] || "ℹ️") +
           "</span><span>" +
-          message +
+          SYDFRegistrationOtp.escapeHtml(message) +
           "</span>";
         box.scrollIntoView({ behavior: "smooth", block: "center" });
       }
 
       function hideAlert() {
         document.getElementById("alertBox").className = "alert";
+      }
+
+      function showModalOtpStatus(type, msg) {
+        const el = document.getElementById("modalOtpStatus");
+        if (!el) return;
+        el.textContent = msg;
+        el.className = "modal-otp-status " + type;
       }
 
       document
@@ -1024,10 +1087,9 @@
 
           submitBtn.disabled = true;
           submitBtn.innerHTML =
-            '<span class="spinner"></span>Creating account...';
+            '<span class="spinner"></span>Sending OTP...';
 
           try {
-            // STEP 1: Sign up with Supabase Auth (Trigger will handle basic insert)
             const { data: authData, error: authError } =
               await supabaseClient.auth.signUp({
                 email: email,
@@ -1055,54 +1117,115 @@
               return;
             }
 
-            if (!authData || !authData.user) {
-              showAlert("error", "Registration failed. Please try again.");
+            const flow = SYDFRegistrationOtp.determineOtpFlow(authData);
+            if (!flow.ok) {
+              showAlert("error", flow.error);
               submitBtn.disabled = false;
               submitBtn.innerHTML = originalText;
               return;
             }
 
-            // STEP 2: Update extra details in members table (Since trigger already made the row)
-            const { error: updateError } = await supabaseClient
-              .from("members")
-              .update({
-                dob: dob || null,
-                district: district,
-                tehsil: tehsil,
-                member_type: "Member",
-              })
-              .eq("email", email); // Match by email
-
-            if (updateError) {
-              console.error("Update Error:", updateError);
-              // Hum error nahi dikhayenge kyunke user main account ban chuka hai
+            if (flow.needsSignInOtp) {
+              try {
+                await supabaseClient.auth.signOut();
+              } catch (_) {}
+              const { error: otpErr } = await supabaseClient.auth.signInWithOtp({
+                email: email,
+                options: { shouldCreateUser: false },
+              });
+              if (otpErr) {
+                showAlert("error", SYDFRegistrationOtp.formatOtpError(otpErr));
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = originalText;
+                return;
+              }
             }
 
-            // STEP 3: Check Email Verification
-            const requiresVerification = !authData.session;
+            verificationEmail = email;
+            verificationMode = flow.mode;
+            pendingMemberProfile = {
+              email,
+              dob: dob || null,
+              district,
+              tehsil,
+              member_type: "Member",
+            };
 
             submitBtn.disabled = false;
             submitBtn.innerHTML = originalText;
 
-            if (requiresVerification) {
-              verificationEmail = email;
-              document.getElementById("modalEmail").textContent = email;
-              document.getElementById("emailModal").classList.add("show");
-            } else {
-              showAlert(
-                "success",
-                "✅ Registration successful! Your account is pending admin approval. You can now <a href='login.html' style='color:#5eead4;text-decoration:underline;'>login here</a>.",
-              );
-              document.getElementById("membershipForm").reset();
-              setTimeout(() => {
-                window.location.href = "login.html";
-              }, 2500);
-            }
+            document.getElementById("modalEmail").textContent = email;
+            document.getElementById("modalOtpCode").value = "";
+            document.getElementById("modalOtpStatus").className = "modal-otp-status";
+            document.getElementById("emailModal").classList.add("show");
+            document.getElementById("modalOtpCode").focus();
           } catch (err) {
             console.error("Registration error:", err);
             showAlert("error", "Something went wrong. Please try again.");
             submitBtn.disabled = false;
             submitBtn.innerHTML = originalText;
+          }
+        });
+
+      document
+        .getElementById("modalOtpForm")
+        .addEventListener("submit", async function (e) {
+          e.preventDefault();
+          const otpInput = document.getElementById("modalOtpCode");
+          const btn = document.getElementById("verifyMembershipOtpBtn");
+          const check = SYDFRegistrationOtp.validateOtpCode(otpInput.value);
+          if (!check.valid) {
+            showModalOtpStatus("error", "❌ " + check.error);
+            return;
+          }
+
+          const orig = btn.innerHTML;
+          btn.disabled = true;
+          btn.innerHTML = "⏳ Verifying...";
+
+          try {
+            const payload = SYDFRegistrationOtp.buildVerificationPayload({
+              email: verificationEmail,
+              token: check.token,
+              mode: verificationMode,
+            });
+            const { data: verifyData, error: verifyError } =
+              await supabaseClient.auth.verifyOtp(payload);
+
+            if (verifyError || (!verifyData?.session && !verifyData?.user)) {
+              showModalOtpStatus(
+                "error",
+                "❌ " + SYDFRegistrationOtp.formatOtpError(verifyError),
+              );
+              btn.disabled = false;
+              btn.innerHTML = orig;
+              return;
+            }
+
+            if (pendingMemberProfile) {
+              await supabaseClient
+                .from("members")
+                .update({
+                  dob: pendingMemberProfile.dob,
+                  district: pendingMemberProfile.district,
+                  tehsil: pendingMemberProfile.tehsil,
+                  member_type: "Member",
+                })
+                .eq("email", pendingMemberProfile.email);
+            }
+
+            showModalOtpStatus(
+              "success",
+              "✅ OTP verified! Aapki registration complete ho gayi hai. Login page par redirect ho rahe hain...",
+            );
+            document.getElementById("membershipForm").reset();
+            setTimeout(() => {
+              window.location.href = "login.html";
+            }, 2200);
+          } catch (err) {
+            showModalOtpStatus("error", "❌ " + SYDFRegistrationOtp.formatOtpError(err));
+            btn.disabled = false;
+            btn.innerHTML = orig;
           }
         });
 
@@ -1119,12 +1242,23 @@
         btn.disabled = true;
 
         try {
-          const { error } = await supabaseClient.auth.resend({
-            type: "signup",
-            email: verificationEmail,
-          });
+          let error = null;
+          if (verificationMode === "email") {
+            const res = await supabaseClient.auth.signInWithOtp({
+              email: verificationEmail,
+              options: { shouldCreateUser: false },
+            });
+            error = res.error;
+          } else {
+            const res = await supabaseClient.auth.resend({
+              type: "signup",
+              email: verificationEmail,
+            });
+            error = res.error;
+          }
 
           if (error) {
+            showModalOtpStatus("error", "❌ " + SYDFRegistrationOtp.formatOtpError(error));
             btn.innerHTML = "❌ Failed";
             setTimeout(() => {
               btn.innerHTML = originalHTML;
@@ -1132,6 +1266,7 @@
             }, 2000);
             return;
           }
+          showModalOtpStatus("success", "✅ Naya OTP aapke Gmail par bhej diya gaya hai!");
           btn.innerHTML = "✅ Sent!";
           setTimeout(() => {
             btn.innerHTML = originalHTML;

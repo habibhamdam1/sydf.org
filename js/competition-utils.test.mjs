@@ -4,8 +4,12 @@ import "./competition-utils.js";
 
 const {
   ALLOWED_METHODS,
+  ALLOWED_GENDERS,
   extractPaymentNumbersFromDescription,
   formatFeeLabel,
+  normalizeGender,
+  inferGenderFromRegistration,
+  generateSerialRollNumber,
   validateCompetitionPayment,
   buildRegistrationPayload,
   parseRegistrationPayment,
@@ -77,20 +81,23 @@ test("buildRegistrationPayload creates Pending paid records and Approved free re
     formValues: {
       fullName: "Ahmad Khan",
       fatherName: "Zaman Khan",
+      gender: "Male",
       schoolName: "GHS Mingora",
       classGrade: "10th",
       contact: "03001234567",
       city: "Swat",
     },
-    rollNo: "SYDF-SCH-1234",
+    rollNo: "SYDF-SCH-M-4201",
     payment: { method: "JazzCash", transactionId: "TID778899" },
   });
 
+  assert.equal(fullPayload.gender, "Male");
   assert.equal(fullPayload.status, "Pending");
   assert.equal(fullPayload.payment_status, "Pending");
   assert.equal(fullPayload.payment_method, "JazzCash");
   assert.equal(fullPayload.transaction_id, "TID778899");
   assert.equal(fallbackPayload.status, "Pending | JazzCash | Trx: TID778899");
+  assert.equal("gender" in fallbackPayload, false);
 });
 
 test("parseRegistrationPayment and buildVerificationUpdate handle native columns and fallback encoding", () => {
@@ -200,6 +207,7 @@ test("buildApplicantsPdfRows formats applicant details cleanly for PDF export", 
     rollNo: "SYDF-PUB-1001",
     fullName: "Bilal Ahmad",
     fatherName: "Tariq Ahmad",
+    gender: "-",
     institutionCity: "Mingora",
     classGrade: "-",
     contact: "03001112223",
@@ -212,3 +220,63 @@ test("buildApplicantsPdfRows formats applicant details cleanly for PDF export", 
   assert.equal(rows[1].institutionCity, "GHS Swat / Saidu Sharif");
   assert.equal(rows[1].status, "Verified");
 });
+
+test("generateSerialRollNumber creates 4-digit non-1/2/3 serial numbers separated by gender", () => {
+  assert.deepEqual(ALLOWED_GENDERS, ["Male", "Female"]);
+  assert.equal(normalizeGender("male"), "Male");
+  assert.equal(normalizeGender("FEMALE"), "Female");
+  assert.equal(normalizeGender("other"), "");
+
+  assert.throws(() => generateSerialRollNumber({ category: "Public", gender: "" }));
+
+  // First Male starts with fixed 2-digit prefix 42xx (e.g. 4211..4249), ignores legacy random roll numbers
+  const firstMale = generateSerialRollNumber({
+    category: "Public",
+    gender: "Male",
+    existingRollNos: ["SYDF-PUB-9999", "SYDF-PUB-1234", "SYDF-PUB-M-4150"],
+    randomFn: () => 0.57,
+  });
+  assert.match(firstMale, /^SYDF-PUB-M-42\d{2}$/);
+  assert.equal(["1", "2", "3"].includes(firstMale.split("-").pop()[0]), false);
+
+  // Subsequent Males increment strictly by +1 (e.g. 4233 -> 4234 -> 4235)
+  const secondMale = generateSerialRollNumber({
+    category: "Public",
+    gender: "Male",
+    existingRollNos: ["SYDF-PUB-9999", "SYDF-PUB-M-4233"],
+    randomFn: () => 0.9,
+  });
+  assert.equal(secondMale, "SYDF-PUB-M-4234");
+
+  const thirdMale = generateSerialRollNumber({
+    category: "Public",
+    gender: "Male",
+    existingRollNos: ["SYDF-PUB-M-4233", "SYDF-PUB-M-4234"],
+    randomFn: () => 0.1,
+  });
+  assert.equal(thirdMale, "SYDF-PUB-M-4235");
+
+  // Female has its own fixed 2-digit prefix 72xx with independent +1 serial progression
+  const firstFemale = generateSerialRollNumber({
+    category: "Public",
+    gender: "Female",
+    existingRollNos: [firstMale, secondMale, thirdMale],
+    randomFn: () => 0.5,
+  });
+  assert.match(firstFemale, /^SYDF-PUB-F-72\d{2}$/);
+  assert.equal(["1", "2", "3"].includes(firstFemale.split("-").pop()[0]), false);
+
+  const secondFemale = generateSerialRollNumber({
+    category: "Public",
+    gender: "Female",
+    existingRollNos: [firstMale, secondMale, "SYDF-PUB-F-7233"],
+    randomFn: () => 0.1,
+  });
+  assert.equal(secondFemale, "SYDF-PUB-F-7234");
+
+  // inferGenderFromRegistration handles both explicit column and roll_no fallback
+  assert.equal(inferGenderFromRegistration({ roll_no: firstMale }), "Male");
+  assert.equal(inferGenderFromRegistration({ roll_no: firstFemale }), "Female");
+  assert.equal(inferGenderFromRegistration({ gender: "Female", roll_no: "SYDF-PUB-1000" }), "Female");
+});
+

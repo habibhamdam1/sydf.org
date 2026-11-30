@@ -8,6 +8,14 @@
   "use strict";
 
   const ALLOWED_METHODS = ["JazzCash", "EasyPaisa", "Cash"];
+  const ALLOWED_GENDERS = ["Male", "Female"];
+
+  // Fixed 2-digit prefix per gender (42xx Male, 72xx Female) — never starts with 1, 2, or 3,
+  // with strictly +1 serial increments on the remaining digits for each subsequent applicant.
+  const GENDER_ROLL_BANDS = {
+    Male: { code: "M", fixedPrefix: "42", seedMin: 4211, seedMax: 4249, trackMin: 4201, maxNum: 4999 },
+    Female: { code: "F", fixedPrefix: "72", seedMin: 7211, seedMax: 7249, trackMin: 7201, maxNum: 7999 },
+  };
 
   const DEFAULT_PAYMENT_ACCOUNTS = {
     jazzcash: "03441667794",
@@ -94,8 +102,78 @@
     };
   }
 
+  function normalizeGender(value) {
+    const raw = String(value || "").trim().toLowerCase();
+    if (raw === "male" || raw === "m") return "Male";
+    if (raw === "female" || raw === "f") return "Female";
+    return "";
+  }
+
+  function inferGenderFromRegistration(reg) {
+    const explicit = normalizeGender(reg && reg.gender);
+    if (explicit) return explicit;
+    const roll = String((reg && reg.roll_no) || "").toUpperCase();
+    if (/-M-\d{4}$/.test(roll)) return "Male";
+    if (/-F-\d{4}$/.test(roll)) return "Female";
+    return "-";
+  }
+
+  function generateSerialRollNumber({ category, gender, existingRollNos, randomFn }) {
+    const normGender = normalizeGender(gender);
+    if (!normGender) {
+      throw new Error("Please select gender (Male or Female).");
+    }
+    const band = GENDER_ROLL_BANDS[normGender];
+    const cleanCat = String(category || "GEN")
+      .replace(/[^a-zA-Z0-9]/g, "")
+      .substring(0, 3)
+      .toUpperCase() || "GEN";
+    const prefix = `SYDF-${cleanCat}-${band.code}-`;
+
+    const existingList = Array.isArray(existingRollNos) ? existingRollNos : [];
+    const usedNums = new Set();
+    let maxSerial = 0;
+
+    // Only track roll numbers matching this gender's fixed 2-digit serial band
+    // so legacy random roll numbers cannot jump into another band or overflow 4 digits.
+    const pattern = new RegExp(`-${band.code}-(\\d{4})$`, "i");
+    existingList.forEach((raw) => {
+      const roll = String(raw || "").trim();
+      const match = roll.match(pattern);
+      if (!match) return;
+      const num = parseInt(match[1], 10);
+      if (num >= band.trackMin && num <= band.maxNum) {
+        usedNums.add(num);
+        if (num > maxSerial) maxSerial = num;
+      }
+    });
+
+    let nextNum;
+    if (maxSerial > 0) {
+      nextNum = maxSerial + 1;
+      if (nextNum > band.maxNum) {
+        nextNum = band.trackMin;
+        while (usedNums.has(nextNum) && nextNum <= band.maxNum) {
+          nextNum++;
+        }
+      }
+    } else {
+      const rand = typeof randomFn === "function" ? randomFn() : Math.random();
+      const clampedRand = Math.min(0.999999999, Math.max(0, Number(rand) || 0));
+      const span = band.seedMax - band.seedMin + 1;
+      nextNum = band.seedMin + Math.floor(clampedRand * span);
+    }
+
+    while (usedNums.has(nextNum) && nextNum < band.maxNum) {
+      nextNum++;
+    }
+
+    return `${prefix}${nextNum}`;
+  }
+
   function buildRegistrationPayload({ comp, formValues, rollNo, payment }) {
     const paid = isPaidCompetition(comp);
+    const normGender = normalizeGender(formValues.gender);
     const base = {
       competition_id: comp.id,
       roll_no: rollNo,
@@ -111,6 +189,7 @@
 
     const fullPayload = {
       ...base,
+      ...(normGender ? { gender: normGender } : {}),
       payment_method: paid ? payment.method : "Free",
       transaction_id: paid ? payment.transactionId : null,
       payment_status: paid ? "Pending" : "Verified",
@@ -236,6 +315,7 @@
         rollNo: (r && r.roll_no) || "-",
         fullName: (r && r.full_name) || "-",
         fatherName: (r && r.father_name) || "-",
+        gender: inferGenderFromRegistration(r),
         institutionCity: instText,
         classGrade: (r && r.class_grade) || "-",
         contact: (r && r.contact) || "-",
@@ -250,11 +330,16 @@
 
   return {
     ALLOWED_METHODS,
+    ALLOWED_GENDERS,
+    GENDER_ROLL_BANDS,
     DEFAULT_PAYMENT_ACCOUNTS,
     extractPaymentNumbersFromDescription,
     escapeHtml,
     isPaidCompetition,
     formatFeeLabel,
+    normalizeGender,
+    inferGenderFromRegistration,
+    generateSerialRollNumber,
     validateCompetitionPayment,
     buildRegistrationPayload,
     parseRegistrationPayment,
