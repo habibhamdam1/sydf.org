@@ -9,6 +9,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="js/supabase-config.js"></script>
+    <script src="js/payment-settings-utils.js"></script>
     <style>
       .election-block { background: var(--card-bg); border: 1px solid var(--card-border); border-radius: var(--r-lg); padding: 25px; margin-bottom: 20px; backdrop-filter: blur(20px); }
       .candidate-card { display: flex; align-items: center; gap: 15px; padding: 15px; background: var(--input-bg); border: 1px solid var(--card-border); border-radius: var(--r-md); margin-bottom: 10px; cursor: pointer; transition: 0.2s; }
@@ -276,10 +277,11 @@ async function renderUpcomingElection(election, now) {
      let feeHTML = "";
      let formDisabled = false;
      if (electionFee > 0) {
-       const jc = (globalSettings.jazzcash || "").trim();
-       const ep = (globalSettings.easypaisa || "").trim();
-       const title = (globalSettings.account_title || "SYDF").trim();
-       const hasPaymentInfo = jc || ep;
+       const accounts = SYDFPaymentSettings.resolvePaymentAccounts(globalSettings);
+       const jc = accounts.jazzcash;
+       const ep = accounts.easypaisa;
+       const bank = accounts.bankDisplay;
+       const hasPaymentInfo = jc || ep || bank;
 
        if (!hasPaymentInfo) {
          feeHTML = `<div style="background: rgba(239, 68, 68, 0.1); border: 1px solid #ef4444; padding: 15px; border-radius: 10px; margin: 15px 0;">
@@ -291,9 +293,10 @@ async function renderUpcomingElection(election, now) {
          feeHTML = `<div style="background: rgba(245, 158, 11, 0.1); border: 1px solid #f59e0b; padding: 15px; border-radius: 10px; margin: 15px 0;">
            <h4 style="color: #fbbf24; font-size: 14px; margin-bottom: 5px;">💰 Nomination Fee: Rs. ${electionFee}</h4>
            <p style="color: var(--text-secondary); font-size: 12px; margin-bottom: 10px;">Transfer to any account and enter the TRX ID below.</p>
-           <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px;">
-             ${jc ? `<div style="background: rgba(0,0,0,0.2); padding: 10px; border-radius: 6px; font-size: 12px;"><strong>JazzCash:</strong> ${escapeHtml(jc)}<br><small>Title: ${escapeHtml(title)}</small></div>` : ""}
-             ${ep ? `<div style="background: rgba(0,0,0,0.2); padding: 10px; border-radius: 6px; font-size: 12px;"><strong>EasyPaisa:</strong> ${escapeHtml(ep)}<br><small>Title: ${escapeHtml(title)}</small></div>` : ""}
+           <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin-bottom: 10px;">
+             ${jc ? `<div style="background: rgba(0,0,0,0.2); padding: 10px; border-radius: 6px; font-size: 12px;"><strong>JazzCash:</strong> ${escapeHtml(jc)}<br><small>Title: ${escapeHtml(accounts.jazzcashTitle)}</small></div>` : ""}
+             ${ep ? `<div style="background: rgba(0,0,0,0.2); padding: 10px; border-radius: 6px; font-size: 12px;"><strong>EasyPaisa:</strong> ${escapeHtml(ep)}<br><small>Title: ${escapeHtml(accounts.easypaisaTitle)}</small></div>` : ""}
+             ${bank ? `<div style="background: rgba(0,0,0,0.2); padding: 10px; border-radius: 6px; font-size: 12px;"><strong>Bank:</strong> ${escapeHtml(bank)}<br><small>Title: ${escapeHtml(accounts.bankTitle)}</small></div>` : ""}
            </div>
            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
              <select id="nomPaymentMethod" required style="padding: 12px; background: var(--input-bg); border: 1px solid var(--card-border); border-radius: 8px; color: var(--text-primary); outline: none;">

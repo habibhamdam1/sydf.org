@@ -13,6 +13,7 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="js/supabase-config.js"></script>
     <script src="js/competition-utils.js"></script>
+    <script src="js/payment-settings-utils.js"></script>
     <!-- PDF Library for Roll No Slip -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
     <style>
@@ -691,6 +692,12 @@
     <script>
       let currentComp = null;
       let successData = null;
+      let sitePaymentAccounts = {
+        jazzcash: "03441667794",
+        easypaisa: "03449746411",
+        jazzcashTitle: "",
+        easypaisaTitle: "",
+      };
       let paymentAccounts = {
         jazzcash: "03441667794",
         easypaisa: "03449746411",
@@ -705,9 +712,40 @@
         }
       }
 
+      async function loadSitePaymentDefaults() {
+        try {
+          const { data } = await supabaseClient
+            .from("settings")
+            .select("key, value")
+            .in("key", [
+              "jazzcash",
+              "easypaisa",
+              "jazzcash_title",
+              "easypaisa_title",
+              "account_title",
+            ]);
+          if (data) {
+            const resolved = SYDFPaymentSettings.resolvePaymentAccounts(data);
+            sitePaymentAccounts = {
+              jazzcash: resolved.jazzcash || sitePaymentAccounts.jazzcash,
+              easypaisa: resolved.easypaisa || sitePaymentAccounts.easypaisa,
+              jazzcashTitle: resolved.jazzcash ? resolved.jazzcashTitle : "",
+              easypaisaTitle: resolved.easypaisa ? resolved.easypaisaTitle : "",
+            };
+            if (currentComp) {
+              syncPaymentNumbersFromComp(currentComp);
+              updatePaymentMethodUI();
+            }
+          }
+        } catch (err) {
+          console.error("Failed to load payment settings:", err);
+        }
+      }
+
       function syncPaymentNumbersFromComp(comp) {
         paymentAccounts = SYDFCompetition.extractPaymentNumbersFromDescription(
           comp && comp.description,
+          sitePaymentAccounts,
         );
       }
 
@@ -721,14 +759,25 @@
           ? SYDFCompetition.formatFeeLabel(currentComp.reg_fee)
           : "Rs. 0";
 
+        const jcTitleNote =
+          sitePaymentAccounts.jazzcashTitle &&
+          paymentAccounts.jazzcash === sitePaymentAccounts.jazzcash
+            ? ` (Title: ${SYDFCompetition.escapeHtml(sitePaymentAccounts.jazzcashTitle)})`
+            : "";
+        const epTitleNote =
+          sitePaymentAccounts.easypaisaTitle &&
+          paymentAccounts.easypaisa === sitePaymentAccounts.easypaisa
+            ? ` (Title: ${SYDFCompetition.escapeHtml(sitePaymentAccounts.easypaisaTitle)})`
+            : "";
+
         if (method === "JazzCash") {
-          hintEl.innerHTML = `<strong>JazzCash Number:</strong> ${SYDFCompetition.escapeHtml(paymentAccounts.jazzcash)}<br>Send <strong>${feeLabel}</strong> to this JazzCash number and enter the Transaction ID below.`;
+          hintEl.innerHTML = `<strong>JazzCash Number:</strong> ${SYDFCompetition.escapeHtml(paymentAccounts.jazzcash)}${jcTitleNote}<br>Send <strong>${feeLabel}</strong> to this JazzCash number and enter the Transaction ID below.`;
           trxLabel.textContent = "Transaction ID / Trx Ref *";
           trxInput.required = true;
           trxInput.placeholder = "e.g. TID1234567890";
           trxHint.textContent = "Required: Enter your JazzCash Transaction ID for admin verification.";
         } else if (method === "EasyPaisa") {
-          hintEl.innerHTML = `<strong>EasyPaisa Number:</strong> ${SYDFCompetition.escapeHtml(paymentAccounts.easypaisa)}<br>Send <strong>${feeLabel}</strong> to this EasyPaisa number and enter the Transaction ID below.`;
+          hintEl.innerHTML = `<strong>EasyPaisa Number:</strong> ${SYDFCompetition.escapeHtml(paymentAccounts.easypaisa)}${epTitleNote}<br>Send <strong>${feeLabel}</strong> to this EasyPaisa number and enter the Transaction ID below.`;
           trxLabel.textContent = "Transaction ID / Trx Ref *";
           trxInput.required = true;
           trxInput.placeholder = "e.g. EP1234567890";
@@ -766,6 +815,8 @@
         document
           .getElementById("paymentMethod")
           .addEventListener("change", updatePaymentMethodUI);
+
+        await loadSitePaymentDefaults();
 
         if (compId) {
           loadApplyForm(compId);

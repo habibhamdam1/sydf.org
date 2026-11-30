@@ -13,6 +13,7 @@
     />
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="js/supabase-config.js"></script>
+    <script src="js/payment-settings-utils.js"></script>
     <style>
       .settings-tabs {
         display: flex;
@@ -353,6 +354,17 @@
                 ></span
               ></label>
             </div>
+            <div class="toggle-row">
+              <div>
+                <h4>Membership Portal Open</h4>
+                <p>Open or close the public membership application page</p>
+              </div>
+              <label class="toggle"
+                ><input type="checkbox" id="setMembershipOpenGeneral" /><span
+                  class="toggle-slider"
+                ></span
+              ></label>
+            </div>
           </div>
         </div>
 
@@ -443,6 +455,17 @@
               </div>
               <label class="toggle"
                 ><input type="checkbox" id="setSecContact" checked /><span
+                  class="toggle-slider"
+                ></span
+              ></label>
+            </div>
+            <div class="toggle-row">
+              <div>
+                <h4>Membership</h4>
+                <p>Show/hide the Membership page and menu link</p>
+              </div>
+              <label class="toggle"
+                ><input type="checkbox" id="setSecMembership" checked /><span
                   class="toggle-slider"
                 ></span
               ></label>
@@ -992,7 +1015,18 @@
           });
         });
 
-        // Detect changes
+        // Detect changes & sync mirrored Membership Open toggles
+        const memToggleGeneral = document.getElementById("setMembershipOpenGeneral");
+        const memToggleTab = document.getElementById("setMembershipOpen");
+        if (memToggleGeneral && memToggleTab) {
+          memToggleGeneral.addEventListener("change", () => {
+            memToggleTab.checked = memToggleGeneral.checked;
+          });
+          memToggleTab.addEventListener("change", () => {
+            memToggleGeneral.checked = memToggleTab.checked;
+          });
+        }
+
         document.querySelectorAll("input, textarea").forEach((input) => {
           if (input.closest(".settings-grid")) {
             input.addEventListener("change", showSaveBar);
@@ -1094,9 +1128,10 @@
         if (map.registration_open)
           document.getElementById("setRegistration").checked =
             map.registration_open === "true";
-        if (map.membership_open)
-          document.getElementById("setMembershipOpen").checked =
-            map.membership_open === "true";
+        const isMembershipOpen = map.membership_open === "true";
+        document.getElementById("setMembershipOpen").checked = isMembershipOpen;
+        const memGeneralEl = document.getElementById("setMembershipOpenGeneral");
+        if (memGeneralEl) memGeneralEl.checked = isMembershipOpen;
         if (map.site_online)
           document.getElementById("setSiteOnline").checked =
             map.site_online !== "false";
@@ -1113,6 +1148,7 @@
           { key: "events", id: "setSecEvents" },
           { key: "leadership", id: "setSecLeadership" },
           { key: "contact", id: "setSecContact" },
+          { key: "membership", id: "setSecMembership" },
         ];
         sections.forEach((sec) => {
           const el = document.getElementById(sec.id);
@@ -1233,6 +1269,14 @@
             key: "bank_title",
             value: document.getElementById("setBankTitle").value,
           },
+          {
+            key: "account_title",
+            value: SYDFPaymentSettings.buildLegacyAccountTitle({
+              jazzcashTitle: document.getElementById("setJazzcashTitle").value,
+              easypaisaTitle: document.getElementById("setEasypaisaTitle").value,
+              bankTitle: document.getElementById("setBankTitle").value,
+            }),
+          },
 
           {
             key: "membership_fee",
@@ -1281,6 +1325,7 @@
           { key: "events", id: "setSecEvents" },
           { key: "leadership", id: "setSecLeadership" },
           { key: "contact", id: "setSecContact" },
+          { key: "membership", id: "setSecMembership" },
         ];
         sections.forEach((sec) => {
           const el = document.getElementById(sec.id);

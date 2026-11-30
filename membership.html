@@ -33,6 +33,7 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="js/supabase-config.js"></script>
     <script src="js/registration-otp-utils.js"></script>
+    <script src="js/payment-settings-utils.js"></script>
     <script src="js/head-includes.js"></script>
     <style>
       .page-hero {
@@ -972,18 +973,21 @@
         if (!supabaseClient) return;
 
         try {
-          const { data, error } = await supabaseClient
+          const { data } = await supabaseClient
             .from("settings")
-            .select("value")
-            .eq("key", "membership_open")
-            .maybeSingle();
+            .select("key, value")
+            .in("key", ["membership_open", "closed_message"]);
 
-          // If data is missing, or value is not "true", close the form
-          const isOpen = data && data.value === "true";
+          const portalStatus = SYDFPaymentSettings.resolvePortalStatuses(data);
 
-          if (!isOpen) {
+          if (!portalStatus.membershipOpen) {
             document.getElementById("formContainer").style.display = "none";
-            document.getElementById("closedMessageBox").style.display = "block";
+            const closedBox = document.getElementById("closedMessageBox");
+            const msgEl = closedBox.querySelector("p");
+            if (msgEl && portalStatus.closedMessage) {
+              msgEl.textContent = portalStatus.closedMessage;
+            }
+            closedBox.style.display = "block";
           }
         } catch (err) {
           console.error("Error checking membership status:", err);

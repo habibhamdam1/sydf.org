@@ -13,6 +13,7 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
     <script src="js/supabase-config.js"></script>
+    <script src="js/payment-settings-utils.js"></script>
     <style>
       .payments-summary-grid {
         display: grid;
@@ -797,6 +798,7 @@
       let currentMember = null;
       let allPayments = [];
       let membershipFee = 300;
+      let siteContactText = "info@sydf.org | +92 300 1234567";
 
       window.addEventListener("load", async function () {
         let attempts = 0;
@@ -839,28 +841,33 @@
             .from("settings")
             .select("key, value");
           if (settingsData) {
-            const s = {};
-            settingsData.forEach((item) => (s[item.key] = item.value));
+            const accounts =
+              SYDFPaymentSettings.resolvePaymentAccounts(settingsData);
 
-            if (s.jazzcash)
-              document.getElementById("jazzcashAcc").textContent = s.jazzcash;
-            if (s.easypaisa)
-              document.getElementById("easypaisaAcc").textContent = s.easypaisa;
-            if (s.bank_name && s.bank_account)
-              document.getElementById("bankAcc").textContent =
-                `${s.bank_name}: ${s.bank_account}`;
+            document.getElementById("jazzcashAcc").textContent =
+              accounts.jazzcash || "Not Configured";
+            document.getElementById("easypaisaAcc").textContent =
+              accounts.easypaisa || "Not Configured";
+            document.getElementById("bankAcc").textContent =
+              accounts.bankDisplay || "Not Configured";
 
-            if (s.account_title) {
-              document.getElementById("jazzcashTitle").textContent =
-                "Title: " + s.account_title;
-              document.getElementById("easypaisaTitle").textContent =
-                "Title: " + s.account_title;
-              document.getElementById("bankTitle").textContent =
-                "Title: " + s.account_title;
+            document.getElementById("jazzcashTitle").textContent =
+              "Title: " + accounts.jazzcashTitle;
+            document.getElementById("easypaisaTitle").textContent =
+              "Title: " + accounts.easypaisaTitle;
+            document.getElementById("bankTitle").textContent =
+              "Title: " + accounts.bankTitle;
+
+            const contactParts = [
+              accounts.contactEmail,
+              accounts.phone,
+            ].filter(Boolean);
+            if (contactParts.length > 0) {
+              siteContactText = contactParts.join(" | ");
             }
 
-            if (s.membership_fee) {
-              membershipFee = Number(s.membership_fee);
+            if (accounts.membershipFee !== null) {
+              membershipFee = accounts.membershipFee;
               document.getElementById("nextDueAmount").textContent =
                 "Rs. " + membershipFee;
               document.getElementById("feeSub").innerHTML =
@@ -1255,7 +1262,7 @@
         doc.setFont("helvetica", "normal");
         doc.setFontSize(9);
         doc.text(
-          "For any queries, contact: info@sydf.org | +92 300 1234567",
+          "For any queries, contact: " + siteContactText,
           14,
           footerY + 6,
         );

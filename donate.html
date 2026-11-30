@@ -12,6 +12,7 @@
     />
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="js/supabase-config.js"></script>
+    <script src="js/payment-settings-utils.js"></script>
     <style>
       .page-hero {
         min-height: 40vh;
@@ -501,7 +502,7 @@
           <div class="pay-method-card">
             <div class="pay-method-icon jazzcash">📱</div>
             <h4>JazzCash</h4>
-            <p id="dynJazzcash">0300-1234567</p>
+            <p id="dynJazzcash">Loading...</p>
             <small
               >Account Title: <span id="dynAccountTitle1">SYDF</span></small
             >
@@ -509,7 +510,7 @@
           <div class="pay-method-card">
             <div class="pay-method-icon easypaisa">💚</div>
             <h4>EasyPaisa</h4>
-            <p id="dynEasypaisa">0301-2345678</p>
+            <p id="dynEasypaisa">Loading...</p>
             <small
               >Account Title: <span id="dynAccountTitle2">SYDF</span></small
             >
@@ -517,7 +518,7 @@
           <div class="pay-method-card">
             <div class="pay-method-icon bank">🏦</div>
             <h4>Bank Transfer</h4>
-            <p id="dynBank">HBL: 1234-5678-9012</p>
+            <p id="dynBank">Loading...</p>
             <small
               >Account Title: <span id="dynAccountTitle3">SYDF</span></small
             >
@@ -618,39 +619,21 @@
           if (error) throw error;
           if (!data) return;
 
-          const settings = {};
-          data.forEach((d) => (settings[d.key] = d.value));
+          const accounts = SYDFPaymentSettings.resolvePaymentAccounts(data);
 
-          // Update JazzCash
-          if (settings.jazzcash)
-            document.getElementById("dynJazzcash").textContent =
-              settings.jazzcash;
-
-          // Update EasyPaisa
-          if (settings.easypaisa)
-            document.getElementById("dynEasypaisa").textContent =
-              settings.easypaisa;
-
-          // Update Bank (Name + Account)
-          if (settings.bank_name && settings.bank_account) {
-            document.getElementById("dynBank").textContent =
-              `${settings.bank_name}: ${settings.bank_account}`;
-          } else if (settings.bank_account) {
-            document.getElementById("dynBank").textContent =
-              settings.bank_account;
-          }
-
-          // Update Account Titles Separately (NEW FIX)
-          const defaultTitle = settings.account_title || "SYDF";
+          document.getElementById("dynJazzcash").textContent =
+            accounts.jazzcash || "Not Configured";
+          document.getElementById("dynEasypaisa").textContent =
+            accounts.easypaisa || "Not Configured";
+          document.getElementById("dynBank").textContent =
+            accounts.bankDisplay || "Not Configured";
 
           document.getElementById("dynAccountTitle1").textContent =
-            settings.jazzcash_title || defaultTitle;
-
+            accounts.jazzcashTitle;
           document.getElementById("dynAccountTitle2").textContent =
-            settings.easypaisa_title || defaultTitle;
-
+            accounts.easypaisaTitle;
           document.getElementById("dynAccountTitle3").textContent =
-            settings.bank_title || defaultTitle;
+            accounts.bankTitle;
         } catch (err) {
           console.error("Error loading payment settings:", err);
         }
@@ -766,11 +749,18 @@
         });
 
       // Load on start
-      window.addEventListener("load", () => {
-        setTimeout(() => {
-          loadPaymentSettings();
-          loadTopDonors();
-        }, 500);
+      window.addEventListener("load", async () => {
+        let attempts = 0;
+        while (
+          (typeof supabaseClient === "undefined" || !supabaseClient) &&
+          attempts < 30
+        ) {
+          await new Promise((r) => setTimeout(r, 100));
+          attempts++;
+        }
+        if (typeof supabaseClient === "undefined" || !supabaseClient) return;
+        loadPaymentSettings();
+        loadTopDonors();
       });
     </script>
   </body>
